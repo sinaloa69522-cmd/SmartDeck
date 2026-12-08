@@ -1,6 +1,7 @@
 // SmartDeck service worker: app shell cached for offline use.
-const CACHE = 'smartdeck-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+const CACHE = 'smartdeck-v2';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './css/app.css',
+  './js/i18n.js', './js/data.js', './js/engine.js', './js/plan.js', './js/quote.js', './js/view3d.js', './js/app.js',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 
 self.addEventListener('install', e => {

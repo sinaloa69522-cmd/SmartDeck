@@ -2,17 +2,35 @@
 
 Design decks and porches for US projects, right in the browser.
 
-Open `index.html` in any browser (no build step). The app lets you:
+Open `index.html` in any browser (no build step), or use the installed app. English and Spanish.
 
-- Choose an open deck or a covered porch, attached to the house or freestanding.
+## Features
+
+- Shapes: rectangle, L-shape, cut corners, wraparound (around a house corner) and two levels.
+- Open deck, covered porch (shed roof, optional screen) or pergola; attached or freestanding.
 - Set width, depth, deck height and footing (frost) depth in feet and inches.
 - Pick decking: pressure-treated pine, western red cedar, standard or premium capped composite, cellular PVC, or ipe, with board direction and joist spacing.
-- Add railing (wood, composite, aluminum, cable) and front stairs.
+- Picture-frame border with two-tone color, railing (wood, composite, aluminum, cable), stairs on any side, LED lighting and skirting.
+- State selector with typical frost depth and snow-load warnings.
+- Board cut list: boards to order by length, pieces per row with seams on joists, and waste.
+- Saved projects with client info, duplicate, and side-by-side comparison.
+- Settings: company name, license, logo, labor rates, overhead and profit, deposit and terms.
+- Printable client quote (save as PDF) with plan, 3D image, scope of work, price, and client signature.
 - See a 2D framing plan (joists, beams, posts, footings) and a rotatable 3D model (three.js r128 from cdnjs).
 - Get a materials list with editable unit prices, sales tax, optional labor, and a copy-to-spreadsheet button.
 - Read code notes based on the 2021 IRC (guards, stairs, ledger, permits, frost line).
 
-Inputs and price overrides are saved in the browser's localStorage.
+Projects, settings and price overrides are saved in the browser's localStorage.
+
+## Code layout
+
+- `js/data.js` materials, prices, spans, states, presets
+- `js/engine.js` design to framing, stairs, railings, materials, cut list, notes
+- `js/plan.js` 2D framing plan (SVG)
+- `js/view3d.js` 3D model (three.js)
+- `js/quote.js` client quote
+- `js/i18n.js` English and Spanish text
+- `js/app.js` UI, projects, settings, install
 
 ## Disclaimer
 
