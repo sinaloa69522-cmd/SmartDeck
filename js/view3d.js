@@ -159,7 +159,23 @@
         const top = S.hTop / 12, bot = S.hBot / 12, ur = S.ur / 12, A = S.p0, a = S.a, o = S.o;
         const at = (u, v) => [A[0] + a[0] * u + o[0] * v, A[1] + a[1] * u + o[1] * v];
         layer('frame');
-        for (let x = 0; x < S.nStr; x++) { const u = 0.06 + x * (S.sw - 0.12) / (S.nStr - 1), p = at(u, 0), q = at(u, S.tot); bar([p[0], top - 0.45, p[1]], [q[0], bot + 0.25, q[1]], 0.125, 0.9, PT); }
+        {
+          // notched (cut) stringer: sawtooth top sits under each tread, 2x12 throat below
+          const sh = new THREE.Shape(), yb = i => top - (i + 1) * ur - t, th = 0.62;
+          sh.moveTo(0, top - t); sh.lineTo(0, yb(0));
+          for (let i = 0; i < S.treads; i++) { sh.lineTo((i + 1) * S.run, yb(i)); if (i < S.treads - 1) sh.lineTo((i + 1) * S.run, yb(i + 1)); }
+          sh.lineTo(S.tot, bot); sh.lineTo(Math.max(0, S.tot - th * S.run / ur * 1.0), bot);
+          sh.lineTo(0, Math.min(yb(0), top - t) - th * Math.hypot(S.run, ur) / S.run); sh.lineTo(0, top - t);
+          const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.125, bevelEnabled: false });
+          const Xv = new THREE.Vector3(o[0], 0, o[1]), Yv = new THREE.Vector3(0, 1, 0), Zv = new THREE.Vector3().crossVectors(Xv, Yv);
+          for (let x = 0; x < S.nStr; x++) {
+            const u = 0.07 + x * (S.sw - 0.14) / (S.nStr - 1), p = at(u, 0);
+            const me = new THREE.Mesh(geo, M(PT));
+            const mtx = new THREE.Matrix4().makeBasis(Xv, Yv, Zv);
+            const pos = V(p[0], 0, p[1]).sub(Zv.clone().multiplyScalar(0.0625));
+            mtx.setPosition(pos); me.applyMatrix4(mtx); add(me);
+          }
+        }
         layer('deck');
         for (let i = 0; i < S.treads; i++) {
           const yt = top - (i + 1) * ur, p = at(S.sw / 2, i * S.run - 0.02), q = at(S.sw / 2, (i + 1) * S.run + 0.04);
