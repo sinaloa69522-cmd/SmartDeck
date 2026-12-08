@@ -46,6 +46,7 @@
    <div class="tabs" role="tablist">
     <button role="tab" id="t2d" aria-selected="true" data-i18n="t_plan">Framing plan</button>
     <button role="tab" id="t3d" aria-selected="false" data-i18n="t_3d">3D view</button>
+    <button id="tFrame" type="button" aria-pressed="false" class="hidden" data-i18n="t_frame">Framing only</button>
     <span class="sp"></span><small id="hint"></small>
    </div>
    <div class="fig">
@@ -164,6 +165,14 @@
  </div>
 </section>
 
+<section class="band" style="border-top:1px solid var(--line)">
+ <div class="wrap">
+  <h2 data-i18n="h_details">Construction details</h2>
+  <p class="sub" data-i18n="p_details">Drawn from your design.</p>
+  <div class="dgrid" id="details"></div>
+ </div>
+</section>
+
 <!-- Projects -->
 <div class="modal" id="mProjects" hidden>
  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mpT">
@@ -207,6 +216,7 @@
   <div class="mhead"><h2 id="mqT" data-i18n="b_quote">Client quote</h2>
    <div class="mtools">
     <label class="chk"><input type="checkbox" id="qItem"><span data-i18n="l_itemized">Itemized</span></label>
+    <label class="chk"><input type="checkbox" id="qDet"><span data-i18n="l_qdetails">Add construction details</span></label>
     <button class="btn" id="qSign" type="button" data-i18n="b_sign">Client signature</button>
     <button class="btn p" id="qPrint" type="button" data-i18n="b_print">Print or save PDF</button>
     <button class="btn" data-close type="button" data-i18n="b_close">Close</button>
@@ -228,6 +238,7 @@
 <script src="js/engine.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/quote.js"></script>
+<script src="js/details.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/view3d.js"></script>
 <script src="js/app.js"></script>

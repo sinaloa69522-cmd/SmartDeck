@@ -101,6 +101,7 @@
     $('hName').textContent = p.name || '—'; $('hClient').textContent = p.client.name ? '· ' + p.client.name : '';
     SD.draw2D(model, $('plan'));
     renderTable(); renderNotes(); renderCut();
+    $('details').innerHTML = SD.detailsHTML(model);
     dirty3d = true; if (is3D()) show3D();
   }
   function renderTable() {
@@ -137,7 +138,7 @@
   }
   function tab(three) {
     $('t2d').setAttribute('aria-selected', !three); $('t3d').setAttribute('aria-selected', three);
-    $('plan').style.display = three ? 'none' : ''; $('cv').style.display = three ? 'block' : 'none'; $('zoom').style.display = three ? 'flex' : 'none'; $('legend').style.display = three ? 'none' : '';
+    $('plan').style.display = three ? 'none' : ''; $('tFrame').classList.toggle('hidden', !three); $('cv').style.display = three ? 'block' : 'none'; $('zoom').style.display = three ? 'flex' : 'none'; $('legend').style.display = three ? 'none' : '';
     $('hint').textContent = t(three ? 'h_3d' : 'h_2d');
     if (three) show3D(); else SD.draw2D(model, $('plan'));
     try { localStorage.setItem('smartdeck.tab', three ? '3' : '2'); } catch (e) { }
@@ -241,11 +242,11 @@
     let img = '';
     if (SD.v3d.init($('cv'))) { if (dirty3d) { SD.v3d.build(model, !SD.v3d.built); SD.v3d.built = true; dirty3d = false; } img = SD.v3d.snapshot(1000, 690); }
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    $('qdoc').innerHTML = SD.quoteHTML(model, cur(), ST, { svg: svg.outerHTML, img, itemized: $('qItem').checked });
+    $('qdoc').innerHTML = SD.quoteHTML(model, cur(), ST, { svg: svg.outerHTML, img, itemized: $('qItem').checked }) + ($('qDet').checked ? `<div class="qdet"><h2>${t('h_details')}</h2><div class="dgrid">${SD.detailsHTML(model)}</div></div>` : '');
     $('qnote').textContent = ST.company.name ? '' : t('q_note_company');
   }
   $('bQuote').addEventListener('click', () => { renderQuote(); openM('mQuote'); });
-  $('qItem').addEventListener('change', renderQuote);
+  $('qItem').addEventListener('change', renderQuote); $('qDet').addEventListener('change', renderQuote);
   $('qPrint').addEventListener('click', () => { try { window.print(); } catch (e) { $('qnote').textContent = t('q_noprint'); } });
   // signature pad
   const pad = $('sigpad'); let pctx = null, drawing = false, hasInk = false;
@@ -269,6 +270,8 @@
   });
   $('f').addEventListener('submit', e => e.preventDefault());
   $('pre').addEventListener('change', e => { const pr = SD.PRESETS[+e.target.value]; if (!pr || e.target.value === '') return; Object.assign(cur().design, SD.DEFAULT, { state: cur().design.state, frost: cur().design.frost, tax: cur().design.tax }, pr[1]); e.target.value = ''; toForm(); SD.v3d.built = false; update(false); });
+  const setFrame = on => { $('tFrame').setAttribute('aria-pressed', on); SD.v3d.setLayers(on ? { deck: true, rail: true, roof: true } : {}); };
+  $('tFrame').addEventListener('click', () => setFrame($('tFrame').getAttribute('aria-pressed') !== 'true'));
   $('t2d').addEventListener('click', () => tab(false)); $('t3d').addEventListener('click', () => tab(true));
   $('zin').addEventListener('click', () => SD.v3d.zoom(0.8)); $('zout').addEventListener('click', () => SD.v3d.zoom(1.25)); $('zre').addEventListener('click', () => SD.v3d.resetView(model));
   $('tbl').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; const v = parseFloat(e.target.value); if (isFinite(v) && v >= 0) P[k] = v; else delete P[k]; LS('smartdeck.prices', P); update(false); });

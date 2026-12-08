@@ -168,3 +168,17 @@ details.fs>div{display:grid;gap:10px}
  .q-figs,.q-sign{break-inside:avoid}
 }
 .sigbox[hidden],.ihelp[hidden]{display:none}
+/* construction details */
+#tFrame[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
+.dcard{border:1px solid var(--line);border-radius:10px;background:#fff;color:#1c2023;padding:14px 16px;break-inside:avoid}
+.dcard h3{margin:0 0 8px;font-size:17px}
+.dcard ul{margin:10px 0 0;padding-left:20px;font-size:14px;color:#2b3034}
+.dsvg{display:block;width:100%;height:auto;border:1px solid #e3e4e5;border-radius:6px}
+.dsvg text{font-family:Archivo,sans-serif;stroke:none;paint-order:normal}
+.dsvg .lb{font-size:12.5px;fill:#1c2023}
+.dsvg .dm{font-size:12px;fill:#1c2023;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.qdet{break-before:page;margin-top:28px}
+.qdet h2{font-size:24px}
+.qdet .dgrid{grid-template-columns:1fr}
+.qdet .dcard{border:0;padding:0;margin-bottom:18px}
