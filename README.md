@@ -17,3 +17,7 @@ Inputs and price overrides are saved in the browser's localStorage.
 ## Disclaimer
 
 Spans, beam sizes and footing sizes are approximate (No. 2 Southern Yellow Pine, 40 psf live load, 1,500 psf soil) and prices are rough 2026 US averages. Local codes, snow and wind loads, and permit rules vary by city and county. Confirm with your building department or an engineer before building.
+
+## Install as an app
+
+SmartDeck is a Progressive Web App. When served over HTTPS (for example GitHub Pages), the **Install app** button in the header installs it on Chrome, Edge and Android. On iPhone or iPad, use Safari's Share button and choose **Add to Home Screen**. After the first visit it also works offline.
