@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartDeck</title>
+<meta name="claude:search" content="Tool for designing decks and porches in the United States. Pick size, height, decking material (pressure-treated, cedar, composite, PVC, ipe), railing, stairs and roof, then see a 2D framing plan, a 3D model you can rotate, a materials list and an editable cost estimate. Similar to a deck planner or deck materials calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for contractors and homeowners, sure and practical
+   IDEA a framing plan sheet pinned next to a lumber-yard ticket with a grade stamp
+   PICTURE the live framing plan (2D) or the built deck (3D), drawn large and redrawn on every change
+   COLOUR white ground, charcoal header band, cedar for structure, grade-stamp yellow for the total and railings
+   TYPE Archivo 800 for titles and figures, Archivo for text
+   LAYOUT laptop: plan wide on the left, controls column right, materials table and code notes below; phone: title, plan, controls, table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141719);--ink:light-dark(#1c2023,#ecebe8);--mute:light-dark(#5b6266,#a4a9ac);--line:light-dark(#dcdedf,#2d3236);--panel:light-dark(#f3f3f1,#1c2023);--cedar:light-dark(#9c4b19,#e2915a);--stamp:#f2c230;--band:#1c2023;--deck:light-dark(#efe3d3,#3a3026)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+header{background:var(--band);color:#f4f2ee}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+header p{margin:6px 0 0;color:#c7c9ca;max-width:46ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end}
+.fig1 b{display:block;font-weight:800;font-size:clamp(34px,5vw,54px);line-height:1;color:var(--stamp);white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs span{display:block;font-size:13px;color:#c7c9ca}
+.figs .f b{font-weight:700;font-size:22px;white-space:nowrap;color:#fff}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.view{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);background:var(--panel);align-items:center;flex-wrap:wrap}
+.tabs button,.btn{font:500 15px Archivo,sans-serif;min-height:40px;padding:0 14px;border-radius:7px;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);border-color:var(--line);font-weight:700}
+.tabs .sp{flex:1}
+.tabs small{color:var(--mute);font-size:13px}
+.fig{position:relative;height:clamp(360px,58vh,600px)}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#cv{touch-action:none;cursor:grab;display:none}
+.zoom{position:absolute;right:10px;bottom:10px;display:none;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Archivo,sans-serif;cursor:pointer}
+svg text{font-family:Archivo,sans-serif;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:10px;margin-right:6px;vertical-align:middle;border-radius:2px}
+form{display:grid;gap:14px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px;margin:0;display:grid;gap:10px;background:var(--panel)}
+legend{font-weight:700;padding:0 4px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=number],select{font:16px Archivo,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:7px;min-height:44px;padding:0 10px;width:100%}
+.unit{position:relative}.unit input{padding-right:34px}.unit em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mute);pointer-events:none}
+.seg{display:flex;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 6px;font-size:14px;cursor:pointer;text-align:center;line-height:1.2}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);font-weight:700}
+.seg label:has(input:focus-visible),input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--stamp);outline-offset:1px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--cedar)}
+.lower{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:start}
+h2{font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:6px 8px;border-bottom:2px solid var(--ink)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.g td{font-weight:700;padding-top:16px;border-bottom:1px solid var(--ink);color:var(--cedar)}
+td input{width:88px;min-height:36px;text-align:right;font:15px Archivo,sans-serif;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+tfoot td{font-weight:700;border-bottom:0}
+tfoot tr.t td{font-size:20px;font-weight:800;border-top:2px solid var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.btn{border-color:color-mix(in srgb,var(--ink) 30%,transparent);min-height:44px}
+.btn.p{background:var(--ink);color:var(--bg);font-weight:700}
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.notes li{padding:10px 12px 10px 14px;border-left:4px solid var(--line);background:var(--panel);border-radius:0 8px 8px 0;font-size:15px}
+.notes li.w{border-left-color:var(--stamp)}
+.notes li.e{border-left-color:#d4442a}
+.disc{font-size:13px;color:var(--mute);margin-top:16px}
+#msg{font-size:14px;color:var(--mute);align-self:center}
+@media(min-width:761px){.view{position:sticky;top:16px}}
+@media(max-width:980px){.app{grid-template-columns:minmax(0,1fr) 300px}.lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.fig{height:min(78vw,440px)}}
+@media(max-width:600px){table{font-size:13px}td,th{padding:6px 4px}td input{width:70px}.figs .f b{font-size:18px}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div>
+   <h1>SmartDeck</h1>
+   <p>Design your deck or porch, check the framing, and get a materials list with an estimated cost.</p>
+  </div>
+  <div class="figs">
+   <div class="fig1"><span>Estimated total cost</span><b id="kTot">$0</b></div>
+   <div class="f"><span>Area</span><b id="kArea">0 sq ft</b></div>
+   <div class="f"><span>Per sq ft</span><b id="kPsf">$0</b></div>
+   <div class="f"><span>Framing</span><b id="kStr">2×10 @ 16"</b></div>
+  </div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap app">
+  <section class="view" aria-label="Design view">
+   <div class="tabs" role="tablist">
+    <button role="tab" id="t2d" aria-selected="true">Framing plan</button>
+    <button role="tab" id="t3d" aria-selected="false">3D view</button>
+    <span class="sp"></span><small id="hint">Top view, house at the top</small>
+   </div>
+   <div class="fig">
+    <svg id="plan" role="img" aria-label="Deck framing plan"></svg>
+    <canvas id="cv" aria-label="3D deck model"></canvas>
+    <div class="zoom" id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view">↺</button></div>
+   </div>
+   <div class="legend" id="legend">
+    <span><i style="background:#9c4b19"></i>Beam</span>
+    <span><i style="background:#8a8f93;height:3px"></i>Joists</span>
+    <span><i style="background:#1c2023;width:10px"></i>6×6 post</span>
+    <span><i style="border:2px dashed #8a8f93;background:none;width:12px;height:12px;border-radius:50%"></i>Footing</span>
+    <span><i style="background:#f2c230"></i>Railing</span>
+   </div>
+  </section>
+
+  <form id="f" autocomplete="off">
+   <fieldset>
+    <legend>Project</legend>
+    <label class="f">Start from an example
+     <select id="pre"><option value="">Choose an example…</option></select>
+    </label>
+    <div class="seg"><label><input type="radio" name="roof" value="0">Open deck</label><label><input type="radio" name="roof" value="1">Covered porch</label></div>
+    <div class="seg"><label><input type="radio" name="att" value="1">Attached to house</label><label><input type="radio" name="att" value="0">Freestanding</label></div>
+   </fieldset>
+   <fieldset>
+    <legend>Dimensions</legend>
+    <div class="row2">
+     <label class="f">Width (along house)<span class="unit"><input type="number" id="W" min="4" max="60" step="1"><em>ft</em></span></label>
+     <label class="f">Depth<span class="unit"><input type="number" id="D" min="4" max="40" step="1"><em>ft</em></span></label>
+     <label class="f">Deck height<span class="unit"><input type="number" id="H" min="6" max="144" step="1"><em>in</em></span></label>
+     <label class="f">Footing depth<span class="unit"><input type="number" id="frost" min="12" max="72" step="6"><em>in</em></span></label>
+    </div>
+   </fieldset>
+   <fieldset>
+    <legend>Decking</legend>
+    <label class="f">Material<select id="deck"></select></label>
+    <label class="f" id="colWrap">Color<select id="col"></select></label>
+    <div class="seg"><label><input type="radio" name="pat" value="par">Straight boards</label><label><input type="radio" name="pat" value="diag">45° diagonal</label></div>
+    <label class="f">Joist spacing</label>
+    <div class="seg"><label><input type="radio" name="sp" value="12">12" OC</label><label><input type="radio" name="sp" value="16">16" OC</label><label><input type="radio" name="sp" value="24">24" OC</label></div>
+   </fieldset>
+   <fieldset>
+    <legend>Railing and stairs</legend>
+    <label class="f">Railing (36")<select id="rail"></select></label>
+    <label class="chk"><input type="checkbox" id="stairs">Front stairs</label>
+    <label class="f">Stair width<span class="unit"><input type="number" id="sw" min="3" max="16" step="0.5"><em>ft</em></span></label>
+   </fieldset>
+   <fieldset>
+    <legend>Cost</legend>
+    <label class="chk"><input type="checkbox" id="lab">Include labor</label>
+    <label class="f">Sales tax on materials<span class="unit"><input type="number" id="tax" min="0" max="15" step="0.25"><em>%</em></span></label>
+   </fieldset>
+  </form>
+ </div>
+</main>
+
+<section class="band" style="border-top:1px solid var(--line)">
+ <div class="wrap lower">
+  <div>
+   <h2>Materials list</h2>
+   <p class="sub">Approximate US home-center prices (2026). Change any unit price and the total updates.</p>
+   <div class="acts"><button class="btn p" id="copy" type="button">Copy list</button><button class="btn" id="rp" type="button">Reset prices</button><span id="msg" aria-live="polite"></span></div>
+   <div class="scroll"><table id="tbl"></table></div>
+  </div>
+  <div>
+   <h2>Code and design notes</h2>
+   <p class="sub">Based on the 2021 IRC (International Residential Code) and manufacturer guidelines.</p>
+   <ul class="notes" id="notes"></ul>
+   <p class="disc">SmartDeck gives a preliminary design. Spans and footings are approximate for #2 Southern Yellow Pine, 40 psf live load and 1,500 psf soil. Each city or county adopts its own code version with local snow, wind and frost depth. Confirm with your building department or an engineer before you build.</p>
+  </div>
+ </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DECK={
+ pt:{n:'Pressure-treated pine 5/4×6',lf:0.95,c:'#a8975f',clip:false,lab:18},
+ ced:{n:'Western red cedar 5/4×6',lf:2.7,c:'#bb7442',clip:false,lab:22},
+ comp:{n:'Standard composite (e.g. Trex Enhance, TimberTech Prime)',lf:2.9,clip:true,lab:24,colors:true},
+ cap:{n:'Premium capped composite (e.g. Trex Transcend, TimberTech Pro)',lf:4.6,clip:true,lab:27,colors:true},
+ pvc:{n:'Cellular PVC (e.g. Azek)',lf:5.4,clip:true,lab:29,colors:true},
+ ipe:{n:'Ipe 1×6 (tropical hardwood)',lf:6.3,c:'#7d4426',clip:true,lab:34}
+};
+const COLORS={gris:['Stone gray','#8f8b84'],cafe:['Walnut brown','#6e4c36'],tostado:['Toasted tan','#a8845c'],carbon:['Charcoal','#4d4c4a']};
+const RAIL={none:{n:'No railing',lf:0,post:0},wood:{n:'Pressure-treated wood',lf:26,post:24,c:'#b5a575'},comp:{n:'White composite',lf:58,post:48,c:'#ecE9e2'},alu:{n:'Black aluminum',lf:66,post:58,c:'#26282a'},cable:{n:'Stainless cable',lf:98,post:95,c:'#2b2d2f'}};
+const SPAN={'2x6':{12:9.92,16:9,24:7.58},'2x8':{12:13.08,16:11.83,24:9.67},'2x10':{12:16.17,16:14,24:11.42},'2x12':{12:18,16:16.5,24:13.5}};
+const DEP={'2x6':5.5,'2x8':7.25,'2x10':9.25,'2x12':11.25};
+const LF={'2x8':1.45,'2x10':1.95,'2x12':2.6,'6x6':5.8};
+const STOCK=[8,10,12,14,16,20];
+const PT='#8f7f55';
+const PRE={
+ a:['Low pressure-treated deck 16×12',{roof:'0',att:'1',W:16,D:12,H:24,deck:'pt',col:'gris',pat:'par',sp:'16',rail:'none',stairs:true,sw:4}],
+ b:['Raised composite deck 20×14',{roof:'0',att:'1',W:20,D:14,H:60,deck:'comp',col:'gris',pat:'par',sp:'16',rail:'alu',stairs:true,sw:4}],
+ c:['Covered cedar porch 24×10',{roof:'1',att:'1',W:24,D:10,H:30,deck:'ced',col:'gris',pat:'par',sp:'16',rail:'wood',stairs:true,sw:6}],
+ d:['Freestanding PVC deck 16×16, diagonal',{roof:'0',att:'0',W:16,D:16,H:40,deck:'pvc',col:'tostado',pat:'diag',sp:'12',rail:'cable',stairs:true,sw:5}]
+};
+const DEF={...PRE.b[1],frost:36,lab:true,tax:7};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let S={...DEF,...(store('smartdeck.v1')||{})};
+let P=store('smartdeck.prices')||{};
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const money2=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+const fi=ft=>{const t=Math.round(ft*12),f=Math.floor(t/12),i=t%12;return i?`${f}' ${i}"`:`${f}'`};
+const X=s=>s.replace('x','×');
+const stock=L=>{for(const x of STOCK)if(x>=L+0.1)return{len:x,mult:1};return{len:16,mult:Math.ceil(L/15.5)}};
+
+// fill selects
+$('pre').innerHTML+=Object.entries(PRE).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('deck').innerHTML=Object.entries(DECK).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+$('col').innerHTML=Object.entries(COLORS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('rail').innerHTML=Object.entries(RAIL).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
+
+function toForm(){
+ for(const k of ['W','D','H','frost','sw','tax','deck','col','rail'])$(k).value=S[k];
+ for(const k of ['stairs','lab'])$(k).checked=!!S[k];
+ for(const k of ['roof','att','pat','sp']){const r=document.querySelector(`input[name=${k}][value="${S[k]}"]`);if(r)r.checked=true}
+}
+function fromForm(){
+ const num=(k,a,b)=>{const v=parseFloat($(k).value);return isFinite(v)?Math.min(b,Math.max(a,v)):S[k]};
+ S={...S,W:num('W',4,60),D:num('D',4,40),H:num('H',6,144),frost:num('frost',12,72),sw:num('sw',3,16),tax:num('tax',0,15),deck:$('deck').value,col:$('col').value,rail:$('rail').value,stairs:$('stairs').checked,lab:$('lab').checked};
+ for(const k of ['roof','att','pat','sp']){const r=document.querySelector(`input[name=${k}]:checked`);if(r)S[k]=r.value}
+}
+
+function calc(s){
+ const W=s.W,D=s.D,Hin=s.H,Hf=Hin/12,d=DECK[s.deck],roof=s.roof==='1',att=s.att==='1';
+ const items=new Map(),notes=[];
+ const add=(k,item,qty,unit,price,grp,use)=>{if(!(qty>0))return;const e=items.get(k);if(e){e.qty+=qty;if(use&&!e.uses.includes(use))e.uses.push(use)}else items.set(k,{k,item,qty,unit,price,grp,uses:use?[use]:[]})};
+ const lum=(size,L,qty,use,grp='Framing')=>{const st=stock(L);add(size+'-'+st.len,`PT ${X(size)} × ${st.len}'`,qty*st.mult,'ea',+(LF[size]*st.len).toFixed(2),grp,use)};
+ let sp=+s.sp;const maxSp=s.pat==='diag'?12:16;
+ if(sp>maxSp){notes.push(['w',`Joist spacing changed to ${maxSp}" OC: 5/4 and composite decking can't span farther ${s.pat==='diag'?'when installed diagonally':'per the IRC and manufacturers'}.`]);sp=maxSp}
+ let c=roof||D<6?0:Math.min(2,Math.floor(D/4*2)/2);
+ const lines=[att?0:c];const L=(D-c)-lines[0];const nseg=Math.max(1,Math.ceil(L/SPAN['2x12'][sp]));const seg=L/nseg;
+ for(let i=1;i<=nseg;i++)lines.push(lines[0]+seg*i);
+ const js=['2x8','2x10','2x12'].find(z=>SPAN[z][sp]>=seg)||'2x12';
+ const jd=DEP[js]/12;
+ const nJ=Math.ceil(W*12/sp)+1,joistX=[];for(let i=0;i<nJ-1;i++)joistX.push(i*sp/12);joistX.push(W);
+ // beams
+ const beams=[];const e=Math.min(1.5,W*0.1),usable=W-2*e,np=Math.ceil(usable/8)+1,ps=usable/(np-1);
+ lines.forEach((z,i)=>{
+  if(att&&i===0)return;
+  const t=(i>0?seg/2:0)+(i<lines.length-1?seg/2:(D-z))+(i===0?z:0);
+  const [plies,size]=t<=8?[2,'2x10']:t<=12?[2,'2x12']:[3,'2x12'];
+  const bd=DEP[size]/12;
+  const isRoof=roof&&(i===lines.length-1||(!att&&i===0));
+  const top=roof&&isRoof?(Hf+8+(i===0?D*4/12:0)):(Hf-jd-bd);
+  const load=50*t*ps+(isRoof?35*((D+1)/2)*ps:0);
+  const dia=[12,16,18,20,24,30].find(x=>Math.PI*(x/24)**2*1500>=load)||30;
+  const posts=[];for(let k=0;k<np;k++)posts.push(e+k*ps);
+  beams.push({z,t,plies,size,bd,postH:Math.max(0.5,top),posts,dia,isRoof});
+ });
+ const area=W*D;
+ // structure
+ lum(js,D,nJ,'joists');
+ lum(js,W,att?1:2,'rim joist');
+ if(att){lum(js,W,1,'ledger');add('lag','Ledger structural screw (e.g. LedgerLOK)',Math.ceil(W*12/16)*2,'ea',3.2,'Framing');add('flash',"Ledger flashing, 10'",Math.ceil((W+1)/10),'ea',14,'Framing');add('dtt','Lateral load connector (e.g. DTT2Z)',2,'ea',22,'Framing');add('hang',`Joist hanger ${X(js)}`,nJ,'ea',2.6,'Framing')}
+ add('h1','Hurricane tie (H1)',nJ*beams.length,'ea',0.95,'Framing');
+ if(seg>8){const lf=(nJ-1)*(sp-1.5)/12*nseg;lum(js,16,Math.ceil(lf/15),'blocking')}
+ let conc=0;
+ beams.forEach(b=>{lum(b.size,W,b.plies,'beams');lum('6x6',b.postH,b.posts.length,'posts');add('tube'+b.dia,`Footing form tube (Sonotube) ${b.dia}"`,b.posts.length,'ea',{12:12,16:18,18:22,20:26,24:34,30:48}[b.dia],'Framing');conc+=b.posts.length*Math.ceil(Math.PI*(b.dia/24)**2*(s.frost/12)/0.6)});
+ const nP=beams.reduce((a,b)=>a+b.posts.length,0);
+ add('pbase','6×6 standoff post base',nP,'ea',24,'Framing');add('pcap','6×6 post-to-beam connector',nP,'ea',26,'Framing');
+ add('tape',"Joist tape, 50' roll",Math.ceil((nJ*D+W*beams.length)/50),'roll',22,'Framing');
+ // decking
+ const rows=Math.ceil(D*12/5.6875);let dlen=16,dq;
+ if(s.pat==='par'&&W<=20){dlen=stock(W).len;dq=Math.ceil(rows*1.04)}else{dq=Math.ceil(area*12/5.6875*(s.pat==='diag'?1.15:1.08)/16)}
+ const cname=d.colors?` (${COLORS[s.col][0].toLowerCase()})`:'';
+ add('deck'+dlen,`Deck board, ${d.n}${cname} × ${dlen}'`,dq,'ea',+(d.lf*dlen).toFixed(2),'Decking');
+ const cross=rows*nJ*(s.pat==='diag'?1.4:1);
+ if(d.clip)add('clip','Hidden clips with screws (box of 90)',Math.ceil(cross/90),'box',48,'Decking');else add('scr','Coated deck screws (box of 350)',Math.ceil(cross*2/350),'box',38,'Decking');
+ let fas=att?W+2*D:2*W+2*D;
+ // stairs
+ let st=null;
+ if(s.stairs&&Hin>8){
+  const risers=Math.ceil(Hin/7.75),ur=Hin/risers,treads=risers-1,run=10.5/12,sw=Math.min(s.sw,W),sx=(W-sw)/2,tot=treads*run;
+  const nStr=Math.ceil(sw*12/(d.clip?12:16))+1;
+  st={risers,ur,treads,run,sw,sx,tot,nStr};
+  lum('2x12',Math.hypot(Hf,tot)+1,nStr,'stair stringers','Railing and stairs');
+  const tl=stock(sw).len;add('tread'+tl,`Deck board, ${d.n}${cname} × ${tl}' (stair treads)`,treads*2,'ea',+(d.lf*tl).toFixed(2),'Railing and stairs');
+  fas+=risers*sw;conc+=Math.ceil((sw+1)*3*(4/12)/0.6);
+  if(risers>=4)notes.push(['',`The stairs have ${risers} risers, so they need a 34" to 38" handrail on at least one side (IRC R311.7.8).`]);
+  notes.push(['',`Stairs: ${risers} risers at ${ur.toFixed(2)}" (7¾" max) and ${treads} treads at 10½" (10" min), with ${nStr} stringers at ${d.clip?12:16}" OC.`]);
+ }else if(s.stairs)notes.push(['','Under 8" high, a single step is enough, so no stairs are calculated.']);
+ add('fascia',`Fascia, ${d.n.split(' (')[0].split(' 5/4')[0].toLowerCase()} 1×8 × 12'`,Math.ceil(fas*1.1/12),'ea',+(d.lf*1.3*12).toFixed(2),'Decking');
+ add('conc','Concrete mix, 80 lb bag',conc,'bag',6.8,'Framing');
+ // railing
+ const segs=[];const push=(a,b)=>{if(Math.hypot(b[0]-a[0],b[1]-a[1])>0.3)segs.push([a,b])};
+ push([0,0],[0,D]);push([W,0],[W,D]);if(!att)push([0,0],[W,0]);
+ if(st){push([0,D],[st.sx,D]);push([st.sx+st.sw,D],[W,D])}else push([0,D],[W,D]);
+ const railLf=segs.reduce((a,[p,q])=>a+Math.hypot(q[0]-p[0],q[1]-p[1]),0);
+ const R=RAIL[s.rail];let rl=0;
+ if(Hin>30&&s.rail==='none')notes.push(['e','The deck is more than 30" above grade, so a guard at least 36" tall is required (IRC R312.1). Choose a railing type.']);
+ else if(Hin>30)notes.push(['',`Railing is required because the deck is over 30" high. It must be 36" or taller, and a 4" sphere must not pass between balusters (IRC R312).`]);
+ if(s.rail!=='none'){
+  rl=railLf;const posts=segs.reduce((a,[p,q])=>a+Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/6)+1,0);
+  add('rail',`Railing, ${R.n.toLowerCase()} 36", rails and balusters`,Math.ceil(railLf),'lin ft',R.lf,'Railing and stairs');
+  add('rpost',`Railing post, ${R.n.toLowerCase()}`,posts,'ea',R.post,'Railing and stairs');
+  if(st&&st.risers>=2){const sl=Math.hypot(Hf,st.tot);rl+=2*sl;add('srail',`Stair railing, ${R.n.toLowerCase()}`,Math.ceil(2*sl),'lin ft',+(R.lf*1.15).toFixed(2),'Railing and stairs');add('rpost','',4,'ea',R.post,'Railing and stairs')}
+ }
+ // roof
+ let roofA=0;
+ if(roof){
+  const run=D+1,sf=Math.hypot(1,4/12);roofA=(W+2)*run*sf;
+  const nr=Math.ceil((W+2)*12/24)+1;
+  lum('2x8',run*sf+0.5,nr,'roof rafters','Roof');
+  if(att)lum('2x8',W+2,1,'roof ledger','Roof');
+  beams.filter(b=>b.isRoof).forEach(()=>lum('2x10',W,2,'roof beam','Roof'));
+  add('osb','OSB 7/16" 4×8',Math.ceil(roofA/32*1.1),'sheet',19,'Roof');
+  add('und','Synthetic roof underlayment (1,000 sq ft roll)',Math.ceil(roofA*1.1/1000),'roll',95,'Roof');
+  add('shin','Architectural asphalt shingles (bundle, 3 per square)',Math.ceil(roofA/100*3*1.1),'bundle',42,'Roof');
+  add('drip',"Aluminum drip edge, 10'",Math.ceil(((W+2)+2*run*sf)/10),'ea',9,'Roof');
+  add('h1','',nr*2,'ea',0.95,'Framing');
+  notes.push(['',`Shed roof at 4/12 pitch (${Math.round(roofA)} sq ft). Check your county's snow and wind loads, which can change rafter and beam sizes.`]);
+ }
+ if(s.lab){
+  add('labd',`Framing and decking install (${d.n.split(' (')[0].toLowerCase()})`,area,'sq ft',d.lab,'Labor');
+  if(rl)add('labr','Railing install',Math.ceil(rl),'lin ft',18,'Labor');
+  if(st)add('labs','Stair build',st.risers,'riser',85,'Labor');
+  if(roof)add('labt','Porch roof framing and shingles',Math.ceil(roofA),'sq ft',24,'Labor');
+ }
+ // notes
+ notes.unshift(['',`${X(js)} joists at ${sp}" OC spanning ${fi(seg)}; the approximate IRC limit (Table R507.6) is ${fi(SPAN[js][sp])}.`+(c?` Cantilever of ${fi(c)}.`:'')]);
+ if(nseg>1)notes.push(['w',`The depth exceeds what a 2×12 joist can span, so I added ${nseg-1} intermediate beam with its own row of posts.`]);
+ notes.push(['',`Beams: ${beams.map(b=>`(${b.plies}) ${X(b.size)}`).join(', ')} on 6×6 posts at ${fi(ps)} max, with ${[...new Set(beams.map(b=>b.dia+'"'))].join(' and ')} diameter footings ${s.frost}" deep.`]);
+ if(att)notes.push(['','Ledger: fasten it to the house rim joist with flashing. It may not be attached to brick veneer or to house cantilevers (IRC R507.9). It needs 2 lateral load connectors.']);
+ notes.push(['',`Footings must sit below the local frost line: about 12" in the South, 36" to 48" in the North and up to 60" in very cold areas. Adjust the ${s.frost}" value for your county.`]);
+ const maxPost=Math.max(...beams.filter(b=>!b.isRoof).map(b=>b.postH),0);
+ if(maxPost>8)notes.push(['w',`Posts are taller than 8': add knee braces and confirm post size with your inspector.`]);
+ if(d.clip&&s.deck!=='ipe'&&Hin<18)notes.push(['w','Low deck: composite and PVC manufacturers require airflow under the deck. Leave the sides open or use lattice.']);
+ notes.push(['','Use ground-contact treated lumber (UC4A) for posts and beams, and G185 galvanized or stainless steel hardware.']);
+ const perm=att||Hin>30||area>200;
+ notes.push([perm?'w':'',perm?'This design almost certainly needs a building permit (it is attached to the house, over 200 sq ft, or more than 30" above grade). Take the plan and list to your permit office.':'A freestanding deck under 200 sq ft and under 30" high may be exempt from a permit (IRC R105.2), but confirm locally.']);
+ return {W,D,Hf,Hin,c,lines,att,roof,js,jd,sp,seg,nJ,joistX,beams,st,segs,items:[...items.values()],notes,area,roofA,ps,deck:s.deck,col:s.col,pat:s.pat,rail:s.rail};
+}
+
+// ---------- 2D plan ----------
+const NS='http://www.w3.org/2000/svg';
+function draw2D(m){
+ const s=$('plan'),Wp=s.clientWidth,Hp=s.clientHeight;if(!Wp||!Hp)return;
+ const css=getComputedStyle(document.documentElement);
+ const ink=getComputedStyle(document.body).color,bg=getComputedStyle(document.body).backgroundColor,cedar=css.getPropertyValue('--cedar').trim()||'#9c4b19',mute='#8a8f93',deckc=css.getPropertyValue('--deck').trim();
+ const x0=m.roof?-1.2:-0.4,x1=m.W+(m.roof?1.2:0.4),z0=m.att?-2.6:(m.roof?-1.2:-0.4),z1=m.D+(m.st?m.st.tot+0.2:0)+(m.roof?1.2:0.4);
+ const ml=Wp<520?44:60,mr=16,mt=16,mb=Wp<520?40:48;
+ const k=Math.min((Wp-ml-mr)/(x1-x0),(Hp-mt-mb)/(z1-z0));
+ const ox=ml+((Wp-ml-mr)-(x1-x0)*k)/2-x0*k,oy=mt+((Hp-mt-mb)-(z1-z0)*k)/2-z0*k;
+ const X=x=>ox+x*k,Y=z=>oy+z*k;let h='';
+ h+=`<defs><pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${mute}" stroke-width="1.2" opacity=".5"/></pattern></defs>`;
+ if(m.att){h+=`<rect x="${X(x0)}" y="${Y(-2.6)}" width="${(x1-x0)*k}" height="${2.6*k}" fill="url(#hat)"/><line x1="${X(x0)}" x2="${X(x1)}" y1="${Y(0)}" y2="${Y(0)}" stroke="${ink}" stroke-width="2"/><text x="${X(x0)+8}" y="${Y(-1.3)+5}">House</text>`}
+ h+=`<rect x="${X(0)}" y="${Y(0)}" width="${m.W*k}" height="${m.D*k}" fill="${deckc}" stroke="${ink}" stroke-width="1.5"/>`;
+ if(m.roof)h+=`<rect x="${X(-1)}" y="${Y(m.att?0:-1)}" width="${(m.W+2)*k}" height="${(m.D+(m.att?1:2))*k}" fill="none" stroke="${ink}" stroke-dasharray="10 6" opacity=".6"/>`;
+ m.beams.forEach(b=>b.posts.forEach(x=>{h+=`<circle cx="${X(x)}" cy="${Y(b.z)}" r="${Math.max(7,b.dia/24*k)}" fill="none" stroke="${mute}" stroke-width="1.5" stroke-dasharray="4 3"/>`}));
+ m.joistX.forEach(x=>{h+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(m.D)}" stroke="${mute}" stroke-width="${k>14?2:1.2}"/>`});
+ m.beams.forEach(b=>{const t=Math.max(5,b.plies*1.5/12*k);h+=`<rect x="${X(0)}" y="${Y(b.z)-t/2}" width="${m.W*k}" height="${t}" fill="${cedar}"/>`;b.posts.forEach(x=>{const p=Math.max(7,5.5/12*k);h+=`<rect x="${X(x)-p/2}" y="${Y(b.z)-p/2}" width="${p}" height="${p}" fill="${ink}"/>`})});
+ if(m.att)h+=`<rect x="${X(0)}" y="${Y(0)}" width="${m.W*k}" height="${Math.max(4,1.5/12*k)}" fill="${ink}"/>`;
+ if(m.st){const s2=m.st;h+=`<rect x="${X(s2.sx)}" y="${Y(m.D)}" width="${s2.sw*k}" height="${s2.tot*k}" fill="${deckc}" stroke="${ink}"/>`;for(let i=1;i<s2.treads;i++)h+=`<line x1="${X(s2.sx)}" x2="${X(s2.sx+s2.sw)}" y1="${Y(m.D+i*s2.run)}" y2="${Y(m.D+i*s2.run)}" stroke="${ink}" opacity=".5"/>`}
+ if(m.rail!=='none')m.segs.forEach(([p,q])=>{h+=`<line x1="${X(p[0])}" y1="${Y(p[1])}" x2="${X(q[0])}" y2="${Y(q[1])}" stroke="#f2c230" stroke-width="5" stroke-linecap="round"/>`});
+ // dims
+ const dy=Y(z1)+(Wp<520?22:28);
+ h+=`<line x1="${X(0)}" x2="${X(m.W)}" y1="${dy-8}" y2="${dy-8}" stroke="${ink}"/><line x1="${X(0)}" x2="${X(0)}" y1="${dy-14}" y2="${dy-2}" stroke="${ink}"/><line x1="${X(m.W)}" x2="${X(m.W)}" y1="${dy-14}" y2="${dy-2}" stroke="${ink}"/><text x="${X(m.W/2)}" y="${dy+10}" text-anchor="middle" font-weight="700">${fi(m.W)}</text>`;
+ const dx=X(x0)-(Wp<520?18:26);
+ h+=`<line x1="${dx}" x2="${dx}" y1="${Y(0)}" y2="${Y(m.D)}" stroke="${ink}"/><line x1="${dx-6}" x2="${dx+6}" y1="${Y(0)}" y2="${Y(0)}" stroke="${ink}"/><line x1="${dx-6}" x2="${dx+6}" y1="${Y(m.D)}" y2="${Y(m.D)}" stroke="${ink}"/><text transform="translate(${dx-6},${Y(m.D/2)}) rotate(-90)" text-anchor="middle" font-weight="700">${fi(m.D)}</text>`;
+ // labels
+ const mid=m.joistX[Math.floor(m.joistX.length/2)];
+ const zl=m.beams.length>1?(m.beams[0].z+m.beams[1].z)/2:(m.att?m.beams[0].z/2:m.D/2);
+ h+=`<text x="${X(m.W/2)}" y="${Y(zl)+5}" text-anchor="middle">Joists ${X2(m.js)} @ ${m.sp}" OC</text>`;
+ m.beams.forEach(b=>{h+=`<text x="${X(Math.min(m.W-0.2,b.posts[0]+ (b.posts[1]-b.posts[0])/2||m.W/2))}" y="${Y(b.z)-10}" text-anchor="middle" fill="${cedar}" font-weight="700">Beam (${b.plies}) ${X2(b.size)}</text>`});
+ if(m.att&&m.D*k>70)h+=`<text x="${X(m.W)-6}" y="${Y(0)+18}" text-anchor="end">Ledger ${X2(m.js)}</text>`;
+ if(m.st&&m.st.tot*k>18)h+=`<text x="${X(m.st.sx+m.st.sw/2)}" y="${Y(m.D+m.st.tot/2)+5}" text-anchor="middle">${m.st.risers} risers</text>`;
+ s.innerHTML=h;
+ void mid;
+}
+const X2=s=>s.replace('x','×');
+
+// ---------- 3D ----------
+let T=null,dirty=true;
+function init3D(){
+ if(T||!window.THREE)return!!T;
+ const cv=$('cv'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+ r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.localClippingEnabled=true;
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,0.5,600);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x77705f,0.8));
+ const sun=new THREE.DirectionalLight(0xfff4e0,0.75);sun.position.set(-30,55,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:200});sc.add(sun);
+ const g=new THREE.Group();sc.add(g);
+ T={r,sc,cam,g,th:-0.65,ph:1.08,rad:40,tgt:new THREE.Vector3()};
+ let drag=null;
+ cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;T.th-=(e.clientX-drag[0])*0.008;T.ph=Math.min(1.5,Math.max(0.25,T.ph-(e.clientY-drag[1])*0.006));drag=[e.clientX,e.clientY];render3D()});
+ const up=()=>{drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('wheel',e=>{e.preventDefault();T.rad=Math.min(160,Math.max(8,T.rad*(1+e.deltaY*0.001)));render3D()},{passive:false});
+ return true;
+}
+function render3D(){
+ if(!T)return;const cv=T.r.domElement,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+ T.r.setSize(w,h,false);T.cam.aspect=w/h;T.cam.updateProjectionMatrix();
+ const{th,ph,rad,tgt}=T;T.cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));
+ T.cam.lookAt(tgt);T.r.render(T.sc,T.cam);
+}
+function build3D(m,reset){
+ const g=T.g;while(g.children.length){const o=g.children.pop();o.geometry&&o.geometry.dispose()}
+ const cache={};const M=c=>cache[c]||(cache[c]=new THREE.MeshLambertMaterial({color:c}));
+ const ox=-m.W/2,oz=-m.D/2,V=(x,y,z)=>new THREE.Vector3(x+ox,y,z+oz);
+ const box=(w,h,d,x,y,z,c,mat)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||M(c));me.position.copy(V(x,y,z));me.castShadow=me.receiveShadow=true;g.add(me);return me};
+ const bar=(a,b,w,h,c,mat)=>{const pa=V(...a),pb=V(...b),me=new THREE.Mesh(new THREE.BoxGeometry(w,h,pa.distanceTo(pb)),mat||M(c));me.position.copy(pa).add(pb).multiplyScalar(0.5);me.lookAt(pb);me.castShadow=me.receiveShadow=true;g.add(me);return me};
+ const Hf=m.Hf,jd=m.jd,t=1/12,top=Hf,d=DECK[m.deck],dc=d.colors?COLORS[m.col][1]:d.c;
+ const gr=new THREE.Mesh(new THREE.PlaneGeometry(300,300),M('#86a05c'));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;g.add(gr);
+ const roofTop=m.roof?Hf+8+m.D*4/12:Hf+9;
+ if(m.att){const wh=roofTop+3;box(m.W+24,wh,1,m.W/2,wh/2,-0.5,'#dcd6c9');box(3,6.8,0.06,m.W/2,Hf+3.45,0,'#34495a');[-1,1].forEach(sg=>box(3.5,4,0.06,m.W/2+sg*(Math.min(m.W/2-2,7)+1.5),Hf+4.5,0,'#a9bfcc'))}
+ m.beams.forEach(b=>{
+  b.posts.forEach(x=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(b.dia/24,b.dia/24,0.3,20),M('#b8b5ad'));c.position.copy(V(x,0.15,b.z));g.add(c);box(0.458,b.postH,0.458,x,b.postH/2+0.15,b.z,PT)});
+  if(!b.isRoof||!m.roof)box(m.W,b.bd,b.plies*0.125,m.W/2,top-jd-b.bd/2,b.z,PT);
+  else box(m.W,b.bd,b.plies*0.125,m.W/2,top-jd-b.bd/2,b.z,PT);
+ });
+ if(m.att)box(m.W,jd,0.125,m.W/2,top-jd/2,0.0625,PT);else box(m.W,jd,0.125,m.W/2,top-jd/2,0.0625,PT);
+ m.joistX.forEach(x=>box(0.125,jd,m.D,Math.min(m.W-0.0625,Math.max(0.0625,x)),top-jd/2,m.D/2,PT));
+ box(m.W,jd,0.125,m.W/2,top-jd/2,m.D-0.0625,PT);
+ // decking
+ const mats=[0,1,2,3,4].map(i=>{const c=new THREE.Color(dc);c.offsetHSL(0,0,(i-2)*0.018);return new THREE.MeshLambertMaterial({color:c})});
+ if(m.pat==='par'){for(let i=0;;i++){const z0=i*5.6875/12;if(z0>=m.D)break;const w=Math.min(5.5/12,m.D-z0);box(m.W+0.06,t,w,m.W/2,top+t/2,z0+w/2,null,mats[(i*7)%5])}}
+ else{const pl=[new THREE.Plane(new THREE.Vector3(1,0,0),-ox),new THREE.Plane(new THREE.Vector3(-1,0,0),ox+m.W),new THREE.Plane(new THREE.Vector3(0,0,1),-oz),new THREE.Plane(new THREE.Vector3(0,0,-1),oz+m.D)];
+  const cm=mats.map(mm=>{const c=mm.clone();c.clippingPlanes=pl;return c});
+  const L=(m.W+m.D)*1.1,half=(m.W+m.D)/Math.SQRT2/2+0.5,step=5.6875/12;
+  for(let o=-half,i=0;o<=half;o+=step,i++){const me=box(L,t,5.5/12,m.W/2+o/Math.SQRT2,top+t/2,m.D/2+o/Math.SQRT2,null,cm[(i*7)%5]);me.rotation.y=Math.PI/4;me.castShadow=false}}
+ const fm=M(dc);
+ box(m.W+0.1,jd+t,0.05,m.W/2,top-jd/2+t/2,m.D+0.025,null,fm);box(0.05,jd+t,m.D,-0.025,top-jd/2+t/2,m.D/2,null,fm);box(0.05,jd+t,m.D,m.W+0.025,top-jd/2+t/2,m.D/2,null,fm);
+ if(!m.att)box(m.W+0.1,jd+t,0.05,m.W/2,top-jd/2+t/2,-0.025,null,fm);
+ // railing
+ const R=RAIL[m.rail],rh=3,rc=R.c||'#333',pw={wood:0.29,comp:0.38,alu:0.21,cable:0.21}[m.rail];
+ const run=(a,b)=>{const len=Math.hypot(b[0]-a[0],b[2]-a[2]);const np=Math.ceil(len/6)+1;
+  for(let i=0;i<np;i++){const f=i/(np-1),p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];box(pw,rh+0.15,pw,p[0],p[1]+(rh+0.15)/2,p[2],rc)}
+  bar([a[0],a[1]+rh,a[2]],[b[0],b[1]+rh,b[2]],0.29,0.12,rc);
+  if(m.rail==='cable'){for(let j=1;j<=10;j++)bar([a[0],a[1]+j*0.27,a[2]],[b[0],b[1]+j*0.27,b[2]],0.02,0.02,'#b8bcc0')}
+  else{bar([a[0],a[1]+0.3,a[2]],[b[0],b[1]+0.3,b[2]],0.2,0.1,rc);const sp=m.rail==='alu'?4.5/12:5/12,n=Math.floor(len/sp),bw=m.rail==='alu'?0.06:0.125;
+   for(let i=1;i<n;i++){const f=i/n,p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];box(bw,rh-0.36,bw,p[0],p[1]+0.3+(rh-0.36)/2,p[2],rc)}}};
+ const dy=top+t;
+ if(m.rail!=='none')m.segs.forEach(([p,q])=>run([p[0],dy,p[1]],[q[0],dy,q[1]]));
+ // stairs
+ if(m.st){const s=m.st,ur=s.ur/12;
+  for(let x=0;x<s.nStr;x++){const sx=s.sx+0.0625+x*(s.sw-0.125)/(s.nStr-1);bar([sx,top-0.45,m.D],[sx,0.25,m.D+s.tot],0.125,0.9,PT)}
+  for(let i=0;i<s.treads;i++){const yt=top-(i+1)*ur;box(s.sw,t,s.run+0.06,s.sx+s.sw/2,yt-t/2,m.D+i*s.run+s.run/2+0.03,null,mats[i%5]);box(s.sw,ur,0.04,s.sx+s.sw/2,yt+ur/2,m.D+i*s.run+0.02,null,fm)}
+  box(s.sw,ur,0.04,s.sx+s.sw/2,ur/2,m.D+s.tot+0.02,null,fm);
+  box(s.sw+1,0.33,3,s.sx+s.sw/2,0.165,m.D+s.tot+1.5,'#c2bfb7');
+  if(m.rail!=='none'&&s.risers>=2)[s.sx+pw/2,s.sx+s.sw-pw/2].forEach(x=>run([x,dy,m.D],[x,ur,m.D+s.tot]));
+ }
+ // roof
+ if(m.roof){const hp=Hf+8,yH=hp+m.D*4/12,rr='#4a4c4f';
+  bar([m.W/2,yH+0.45,m.att?0:-1],[m.W/2,hp-0.33+0.45,m.D+1],m.W+2,0.25,rr);
+  const nr=Math.ceil((m.W+2)*12/24)+1;for(let i=0;i<nr;i++){const x=-1+i*(m.W+2)/(nr-1);bar([x,yH,m.att?0:-1],[x,hp-0.33,m.D+1],0.125,0.6,'#d8cdb8')}
+  m.beams.filter(b=>b.isRoof).forEach(b=>box(m.W,0.77,0.25,m.W/2,b.postH+0.15-0.385,b.z,PT));
+ }
+ if(reset){T.tgt.set(0,Math.min(Hf/2+1.5,6),m.st?m.st.tot/2:0);T.rad=Math.max(m.W,m.D+(m.st?m.st.tot:0),Hf*1.5)*1.7+12}
+}
+function show3D(){if(!init3D()){$('hint').textContent='The 3D view could not load; check your connection.';return}if(dirty){build3D(model,!T.built);T.built=true;dirty=false}render3D()}
+
+// ---------- table ----------
+let model=null;
+function renderTable(m){
+ const groups=['Framing','Decking','Railing and stairs','Roof','Labor'];
+ let mat=0,lab=0,rows='';
+ groups.forEach(gn=>{const its=m.items.filter(i=>i.grp===gn);if(!its.length)return;
+  rows+=`<tr class="g"><td colspan="5">${gn}</td></tr>`;
+  its.forEach(i=>{const pr=P[i.k]??i.price,sub=pr*i.qty;if(gn==='Labor')lab+=sub;else mat+=sub;
+   rows+=`<tr><td>${i.item}${i.uses.length?` <span style="color:var(--mute)">· ${i.uses.join(', ')}</span>`:''}</td><td class="n">${Math.ceil(i.qty).toLocaleString('en-US')}</td><td>${i.unit}</td><td class="n"><input type="number" min="0" step="0.01" value="${pr}" data-k="${i.k}" aria-label="Unit price for ${i.item}"></td><td class="n">${money(sub)}</td></tr>`})});
+ const tax=mat*S.tax/100,tot=mat+tax+lab;
+ $('tbl').innerHTML=`<thead><tr><th>Material</th><th class="n">Qty</th><th>Unit</th><th class="n">Price</th><th class="n">Subtotal</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4">Materials</td><td class="n">${money(mat)}</td></tr><tr><td colspan="4">Sales tax (${S.tax}%)</td><td class="n">${money(tax)}</td></tr>${S.lab?`<tr><td colspan="4">Labor</td><td class="n">${money(lab)}</td></tr>`:''}<tr class="t"><td colspan="4">Estimated total</td><td class="n">${money(tot)}</td></tr></tfoot>`;
+ $('kTot').textContent=money(tot);$('kArea').textContent=`${Math.round(m.area)} sq ft`;$('kPsf').textContent=money(tot/m.area);$('kStr').textContent=`${X2(m.js)} @ ${m.sp}"`;
+ m.total={mat,tax,lab,tot};
+}
+function update(){
+ fromForm();store('smartdeck.v1',S);
+ $('colWrap').style.display=DECK[S.deck].colors?'':'none';
+ $('sw').disabled=!S.stairs;
+ model=calc(S);draw2D(model);renderTable(model);
+ $('notes').innerHTML=model.notes.map(([c,t])=>`<li class="${c}">${t}</li>`).join('');
+ dirty=true;if($('t3d').getAttribute('aria-selected')==='true')show3D();
+}
+function tab(is3){$('t2d').setAttribute('aria-selected',!is3);$('t3d').setAttribute('aria-selected',is3);$('plan').style.display=is3?'none':'';$('cv').style.display=is3?'block':'none';$('zoom').style.display=is3?'flex':'none';$('legend').style.display=is3?'none':'';$('hint').textContent=is3?'Drag to rotate, scroll to zoom':'Top view, house at the top';if(is3)show3D();else draw2D(model);try{localStorage.setItem('smartdeck.tab',is3?'3':'2')}catch(e){}}
+
+$('f').addEventListener('input',e=>{if(e.target.id==='pre')return;update()});
+$('f').addEventListener('change',e=>{if(e.target.id==='pre')return;update()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('pre').addEventListener('change',e=>{const p=PRE[e.target.value];if(!p)return;S={...S,...p[1]};toForm();e.target.value='';update();if(T){T.built=false}if($('t3d').getAttribute('aria-selected')==='true'){build3D(model,true);dirty=false;render3D()}});
+$('t2d').addEventListener('click',()=>tab(false));$('t3d').addEventListener('click',()=>tab(true));
+$('zin').addEventListener('click',()=>{if(T){T.rad=Math.max(8,T.rad*0.8);render3D()}});
+$('zout').addEventListener('click',()=>{if(T){T.rad=Math.min(160,T.rad*1.25);render3D()}});
+$('zre').addEventListener('click',()=>{if(T){T.th=-0.65;T.ph=1.08;build3D(model,true);render3D()}});
+$('tbl').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(isFinite(v)&&v>=0)P[k]=v;else delete P[k];store('smartdeck.prices',P);renderTable(model)});
+$('rp').addEventListener('click',()=>{P={};store('smartdeck.prices',P);renderTable(model);$('msg').textContent='Prices reset.'});
+$('copy').addEventListener('click',async()=>{
+ const m=model,lines=['Material\tQty\tUnit\tPrice\tSubtotal'];
+ m.items.forEach(i=>{const pr=P[i.k]??i.price;lines.push(`${i.item}${i.uses.length?' ('+i.uses.join(', ')+')':''}\t${Math.ceil(i.qty)}\t${i.unit}\t${pr.toFixed(2)}\t${(pr*i.qty).toFixed(2)}`)});
+ lines.push(`Estimated total\t\t\t\t${m.total.tot.toFixed(2)}`);
+ const head=`SmartDeck: ${fi(m.W)} × ${fi(m.D)}, ${m.Hin}" high, ${DECK[S.deck].n}`;
+ try{await navigator.clipboard.writeText(head+'\n'+lines.join('\n'));$('msg').textContent='List copied. Paste it into Excel or Google Sheets.'}catch(e){$('msg').textContent='Could not copy in this browser.'}
+});
+const ro=new ResizeObserver(()=>{if(!model)return;if($('t3d').getAttribute('aria-selected')==='true')render3D();else draw2D(model)});ro.observe($('plan').parentElement);
+const mo=new MutationObserver(()=>{if(model)draw2D(model)});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+toForm();update();
+let startTab=null;try{startTab=localStorage.getItem('smartdeck.tab')}catch(e){}
+if(startTab==='3')tab(true);
+}
+</script>
+</body>
+</html>
