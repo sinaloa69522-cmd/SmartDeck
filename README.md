@@ -17,6 +17,8 @@ Open `index.html` in any browser (no build step), or use the installed app. Engl
 - Settings: company name, license, logo, labor rates, overhead and profit, deposit and terms.
 - Printable client quote (save as PDF) with plan, 3D image, scope of work, price, and client signature.
 - See a 2D framing plan (joists, beams, posts, footings) and a rotatable 3D model (three.js r128 from cdnjs).
+- Elevations (front, side) and sections A-A and B-B drawn to scale from the 3D model for every style, with levels, dimensions and a section key.
+- Construction details: ledger, beam and post, footing, guard post, stairs and decking.
 - Get a materials list with editable unit prices, sales tax, optional labor, and a copy-to-spreadsheet button.
 - Read code notes based on the 2021 IRC (guards, stairs, ledger, permits, frost line).
 
@@ -28,6 +30,8 @@ Projects, settings and price overrides are saved in the browser's localStorage.
 - `js/engine.js` design to framing, stairs, railings, materials, cut list, notes
 - `js/plan.js` 2D framing plan (SVG)
 - `js/view3d.js` 3D model (three.js)
+- `js/elev.js` elevations and sections
+- `js/details.js` construction details
 - `js/quote.js` client quote
 - `js/i18n.js` English and Spanish text
 - `js/app.js` UI, projects, settings, install

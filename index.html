@@ -46,12 +46,15 @@
    <div class="tabs" role="tablist">
     <button role="tab" id="t2d" aria-selected="true" data-i18n="t_plan">Framing plan</button>
     <button role="tab" id="t3d" aria-selected="false" data-i18n="t_3d">3D view</button>
+    <button role="tab" id="tEl" aria-selected="false" data-i18n="t_elev">Elevations and sections</button>
+    <select id="elView" class="hidden" aria-label="View"></select>
     <button id="tFrame" type="button" aria-pressed="false" class="hidden" data-i18n="t_frame">Framing only</button>
     <span class="sp"></span><small id="hint"></small>
    </div>
    <div class="fig">
     <svg id="plan" role="img"></svg>
     <canvas id="cv"></canvas>
+    <div id="elev" class="elev hidden"></div>
     <div class="zoom" id="zoom"><button id="zin" type="button" aria-label="+">+</button><button id="zout" type="button" aria-label="-">−</button><button id="zre" type="button" aria-label="reset">↺</button></div>
    </div>
    <div class="legend" id="legend">
@@ -167,6 +170,9 @@
 
 <section class="band" style="border-top:1px solid var(--line)">
  <div class="wrap">
+  <h2 data-i18n="h_elev">Elevations and sections</h2>
+  <p class="sub" data-i18n="p_elev">Drawn to scale.</p>
+  <div class="dgrid" id="elevs" style="margin-bottom:36px"></div>
   <h2 data-i18n="h_details">Construction details</h2>
   <p class="sub" data-i18n="p_details">Drawn from your design.</p>
   <div class="dgrid" id="details"></div>
@@ -239,6 +245,7 @@
 <script src="js/plan.js"></script>
 <script src="js/quote.js"></script>
 <script src="js/details.js"></script>
+<script src="js/elev.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/view3d.js"></script>
 <script src="js/app.js"></script>

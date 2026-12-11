@@ -42,6 +42,7 @@
     opts($('d-col'), Object.keys(SD.COLORS).map(k => [k, t('col_' + k)]));
     opts($('d-fcol'), Object.keys(SD.COLORS).map(k => [k, t('col_' + k)]));
     opts($('d-rail'), Object.keys(SD.RAIL).map(k => [k, t('rail_' + k)]));
+    opts($('elView'), SD.ELEV_VIEWS.map(k => [k, t('ev_' + k)]));
     opts($('d-skirt'), ['none', 'lattice', 'boards'].map(k => [k, t('skirt_' + k)]));
     opts($('d-cut'), ['both', 'left', 'right'].map(k => [k, t('cut_' + k)]));
     opts($('d-state'), Object.entries(SD.STATES).sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, v]) => [k, v[0]]));
@@ -90,8 +91,14 @@
   }
 
   // ---------- render ----------
-  const is3D = () => $('t3d').getAttribute('aria-selected') === 'true';
-  let dirty3d = true;
+  const mode = () => $('t3d').getAttribute('aria-selected') === 'true' ? '3d' : $('tEl').getAttribute('aria-selected') === 'true' ? 'el' : '2d';
+  const is3D = () => mode() === '3d';
+  function renderElev() {
+    const box = $('elev'), v = $('elView').value || 'front';
+    if (!window.THREE || !SD.v3d.ensure(model)) { box.innerHTML = `<p style="padding:20px">${esc(t('h_3dfail'))}</p>`; return; }
+    const W = Math.max(320, box.clientWidth || 800), H = Math.max(240, box.clientHeight || 550);
+    box.innerHTML = SD.elevSVG(model, v, { W, H, id: 'm' }) + (v.startsWith('sec') ? `<div class="keyw">${SD.keyPlan(model, v)}</div>` : '');
+  }
   function update(fromInputs = true) {
     if (fromInputs) fromForm();
     const p = cur(), S = p.design;
@@ -102,7 +109,9 @@
     SD.draw2D(model, $('plan'));
     renderTable(); renderNotes(); renderCut();
     $('details').innerHTML = SD.detailsHTML(model);
-    dirty3d = true; if (is3D()) show3D();
+    if (is3D()) show3D();
+    $('elevs').innerHTML = window.THREE && SD.v3d.ensure(model) ? SD.elevHTML(model) : '';
+    if (mode() === 'el') renderElev();
   }
   function renderTable() {
     const m = model, groups = ['fr', 'dk', 'rs', 'rf', 'ex', 'lb'];
@@ -133,15 +142,17 @@
   }
   function show3D() {
     if (!SD.v3d.init($('cv'))) { $('hint').textContent = t('h_3dfail'); return; }
-    if (dirty3d) { SD.v3d.build(model, !SD.v3d.built); SD.v3d.built = true; dirty3d = false; }
+    SD.v3d.ensure(model);
     SD.v3d.render();
   }
-  function tab(three) {
-    $('t2d').setAttribute('aria-selected', !three); $('t3d').setAttribute('aria-selected', three);
-    $('plan').style.display = three ? 'none' : ''; $('tFrame').classList.toggle('hidden', !three); $('cv').style.display = three ? 'block' : 'none'; $('zoom').style.display = three ? 'flex' : 'none'; $('legend').style.display = three ? 'none' : '';
-    $('hint').textContent = t(three ? 'h_3d' : 'h_2d');
-    if (three) show3D(); else SD.draw2D(model, $('plan'));
-    try { localStorage.setItem('smartdeck.tab', three ? '3' : '2'); } catch (e) { }
+  function tab(md) {
+    const three = md === '3d', el = md === 'el';
+    $('t2d').setAttribute('aria-selected', md === '2d'); $('t3d').setAttribute('aria-selected', three); $('tEl').setAttribute('aria-selected', el);
+    $('plan').style.display = md === '2d' ? '' : 'none'; $('tFrame').classList.toggle('hidden', !three); $('cv').style.display = three ? 'block' : 'none'; $('zoom').style.display = three ? 'flex' : 'none'; $('legend').style.display = md === '2d' ? '' : 'none';
+    $('elev').classList.toggle('hidden', !el); $('elView').classList.toggle('hidden', !el);
+    $('hint').textContent = t(three ? 'h_3d' : el ? 'p_elev' : 'h_2d');
+    if (three) show3D(); else if (el) renderElev(); else SD.draw2D(model, $('plan'));
+    try { localStorage.setItem('smartdeck.tab', md); } catch (e) { }
   }
 
   // ---------- modals ----------
@@ -240,9 +251,9 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     SD.draw2D(model, svg, { W: 800, H: 550, print: true, id: 'q' });
     let img = '';
-    if (SD.v3d.init($('cv'))) { if (dirty3d) { SD.v3d.build(model, !SD.v3d.built); SD.v3d.built = true; dirty3d = false; } img = SD.v3d.snapshot(1000, 690); }
+    if (SD.v3d.ensure(model)) img = SD.v3d.snapshot(1000, 690);
     svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    $('qdoc').innerHTML = SD.quoteHTML(model, cur(), ST, { svg: svg.outerHTML, img, itemized: $('qItem').checked }) + ($('qDet').checked ? `<div class="qdet"><h2>${t('h_details')}</h2><div class="dgrid">${SD.detailsHTML(model)}</div></div>` : '');
+    $('qdoc').innerHTML = SD.quoteHTML(model, cur(), ST, { svg: svg.outerHTML, img, itemized: $('qItem').checked }) + ($('qDet').checked ? `<div class="qdet"><h2>${t('h_details')}</h2><div class="dgrid">${SD.elevHTML(model)}${SD.detailsHTML(model)}</div></div>` : '');
     $('qnote').textContent = ST.company.name ? '' : t('q_note_company');
   }
   $('bQuote').addEventListener('click', () => { renderQuote(); openM('mQuote'); });
@@ -272,10 +283,11 @@
   $('pre').addEventListener('change', e => { const pr = SD.PRESETS[+e.target.value]; if (!pr || e.target.value === '') return; Object.assign(cur().design, SD.DEFAULT, { state: cur().design.state, frost: cur().design.frost, tax: cur().design.tax }, pr[1]); e.target.value = ''; toForm(); SD.v3d.built = false; update(false); });
   const setFrame = on => { $('tFrame').setAttribute('aria-pressed', on); SD.v3d.setLayers(on ? { deck: true, rail: true, roof: true } : {}); };
   $('tFrame').addEventListener('click', () => setFrame($('tFrame').getAttribute('aria-pressed') !== 'true'));
-  $('t2d').addEventListener('click', () => tab(false)); $('t3d').addEventListener('click', () => tab(true));
+  $('t2d').addEventListener('click', () => tab('2d')); $('t3d').addEventListener('click', () => tab('3d')); $('tEl').addEventListener('click', () => tab('el'));
+  $('elView').addEventListener('change', renderElev);
   $('zin').addEventListener('click', () => SD.v3d.zoom(0.8)); $('zout').addEventListener('click', () => SD.v3d.zoom(1.25)); $('zre').addEventListener('click', () => SD.v3d.resetView(model));
   $('tbl').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; const v = parseFloat(e.target.value); if (isFinite(v) && v >= 0) P[k] = v; else delete P[k]; LS('smartdeck.prices', P); update(false); });
-  $('bLang').addEventListener('click', () => { ST.lang = ST.lang === 'en' ? 'es' : 'en'; saveSettings(); applyLang(); toForm(); update(false); tab(is3D()); });
+  $('bLang').addEventListener('click', () => { ST.lang = ST.lang === 'en' ? 'es' : 'en'; saveSettings(); applyLang(); toForm(); update(false); tab(mode()); });
   $('copy').addEventListener('click', async () => {
     const m = model, p = cur(), lines = [[t('th_mat'), t('th_qty'), t('th_unit'), t('th_price'), t('th_sub')].join('\t')];
     m.items.forEach(i => lines.push(`${i.name}${i.uses.length ? ' (' + i.uses.join(', ') + ')' : ''}\t${Math.ceil(i.qty)}\t${t('un_' + i.unit)}\t${i.unitPrice.toFixed(2)}\t${i.total.toFixed(2)}`));
@@ -283,7 +295,7 @@
     const head = `SmartDeck · ${p.name}${p.client.name ? ' · ' + p.client.name : ''} · ${SD.describe(m).slice(0, 3).join(', ')}`;
     try { await navigator.clipboard.writeText(head + '\n' + lines.join('\n')); $('msg').textContent = t('m_copied'); } catch (e) { $('msg').textContent = t('m_nocopy'); }
   });
-  const ro = new ResizeObserver(() => { if (!model) return; if (is3D()) SD.v3d.render(); else SD.draw2D(model, $('plan')); }); ro.observe($('plan').parentElement);
+  const ro = new ResizeObserver(() => { if (!model) return; const md = mode(); if (md === '3d') SD.v3d.render(); else if (md === 'el') renderElev(); else SD.draw2D(model, $('plan')); }); ro.observe($('plan').parentElement);
   const mo = new MutationObserver(() => { if (model) SD.draw2D(model, $('plan')); }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   // ---------- install (PWA) ----------
@@ -307,5 +319,5 @@
   // ---------- boot ----------
   applyLang(); toForm(); update(false);
   let st = null; try { st = localStorage.getItem('smartdeck.tab'); } catch (e) { }
-  tab(st === '3');
+  tab(st === '3' || st === '3d' ? '3d' : st === 'el' ? 'el' : '2d');
 })(window.SD);

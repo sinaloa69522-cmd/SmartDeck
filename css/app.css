@@ -182,3 +182,9 @@ details.fs>div{display:grid;gap:10px}
 .qdet h2{font-size:24px}
 .qdet .dgrid{grid-template-columns:1fr}
 .qdet .dcard{border:0;padding:0;margin-bottom:18px}
+/* elevations */
+.elev{position:absolute;inset:0;background:#fff;display:flex;align-items:center;justify-content:center}
+.elev .dsvg{border:0;width:100%;height:100%}
+.keyw{position:absolute;right:10px;bottom:10px;width:150px;background:#fff;border:1px solid #dcdedf;border-radius:6px;padding:4px 6px;font-size:12px;color:#4a5156}
+.keyw .dsvg{border:0;height:auto}
+#elView{width:auto;min-height:40px;font-size:15px}

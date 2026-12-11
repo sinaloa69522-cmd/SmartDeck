@@ -33,6 +33,32 @@
     hide: {},
     setLayers(h) { this.hide = h || {}; this.applyLayers(); this.render(); },
     applyLayers() { if (!T || !T.layers) return; Object.entries(T.layers).forEach(([k, grp]) => { grp.visible = !this.hide[k]; }); },
+    ensure(m) {
+      if (!T && !this.init(document.getElementById('cv'))) return false;
+      if (T.model !== m) { this.build(m, !this.built); this.built = true; }
+      return true;
+    },
+    // every mesh as world-space points (model coordinates), for 2D elevations and sections
+    solids() {
+      const THREE = V3(); T.sc.updateMatrixWorld(true);
+      const out = [], v = new THREE.Vector3();
+      T.g.traverse(o => {
+        if (!o.isMesh) return;
+        const g = o.geometry, mat = o.material;
+        if (g.type === 'PlaneGeometry' || (mat.clippingPlanes && mat.clippingPlanes.length)) return;
+        const pts = [];
+        if (g.type === 'BoxGeometry') {
+          const p = g.parameters;
+          for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) { v.set(a * p.width / 2, b * p.height / 2, c * p.depth / 2).applyMatrix4(o.matrixWorld); pts.push([v.x + T.cx, v.y, v.z + T.cz]); }
+        } else {
+          const a = g.attributes.position, st = Math.max(1, Math.floor(a.count / 48));
+          for (let i = 0; i < a.count; i += st) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); pts.push([v.x + T.cx, v.y, v.z + T.cz]); }
+        }
+        let layer = '', q = o.parent; while (q && !layer) { layer = q.userData.layer || ''; q = q.parent; }
+        out.push({ pts, col: '#' + mat.color.getHexString(), layer, glow: mat.type === 'MeshBasicMaterial', alpha: mat.transparent ? mat.opacity : 1 });
+      });
+      return out;
+    },
     zoom(f) { if (T) { T.rad = Math.min(200, Math.max(8, T.rad * f)); this.render(); } },
     resetView(m) { if (T) { T.th = -0.65; T.ph = 1.08; this.build(m, true); this.render(); } },
     render(w, h) {
@@ -54,11 +80,12 @@
       if (!T) return;
       const THREE = V3(), root = T.g;
       while (root.children.length) { const grp = root.children.pop(); grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-      const LY = {}; ['site', 'frame', 'deck', 'rail', 'roof'].forEach(k => { LY[k] = new THREE.Group(); root.add(LY[k]); });
+      const LY = {}; ['site', 'frame', 'deck', 'rail', 'roof'].forEach(k => { LY[k] = new THREE.Group(); LY[k].userData.layer = k; root.add(LY[k]); });
       let g = LY.site; const layer = k => { g = LY[k]; };
       T.layers = LY; SD.v3d.applyLayers();
       const cache = {}; const M = c => cache[c] || (cache[c] = new THREE.MeshLambertMaterial({ color: c }));
       const bb = SD.bbox(m), cx = (bb.x0 + bb.x1) / 2, cz = (bb.z0 + bb.z1) / 2;
+      T.model = m; T.cx = cx; T.cz = cz;
       const V = (x, y, z) => new THREE.Vector3(x - cx, y, z - cz);
       const add = (me, shadow = true) => { me.castShadow = shadow; me.receiveShadow = true; g.add(me); return me; };
       const boxG = (x0, x1, y0, y1, z0, z1, mat) => { const me = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.01, x1 - x0), Math.max(0.01, y1 - y0), Math.max(0.01, z1 - z0)), typeof mat === 'string' ? M(mat) : mat); me.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); return add(me); };
