@@ -6,7 +6,8 @@ Open `index.html` in any browser (no build step), or use the installed app. Engl
 
 ## Features
 
-- Shapes: rectangle, L-shape, cut corners, wraparound (around a house corner) and two levels.
+- Shapes: rectangle, L-shape, cut corners, wraparound (around a house corner), two or three levels, and decks around above-ground or in-ground pools.
+- Second-story decks: 1, 2 or 3-story house, knee braces on tall posts, and stair landings when a flight would rise more than 151".
 - Open deck, covered porch (shed roof, optional screen) or pergola; attached or freestanding.
 - Set width, depth, deck height and footing (frost) depth in feet and inches.
 - Pick decking: pressure-treated pine, western red cedar, standard or premium capped composite, cellular PVC, or ipe, with board direction and joist spacing.

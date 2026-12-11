@@ -28,6 +28,13 @@
       h += `<polyline points="${pt([hx0, 0])} ${pt([hx1, 0])}${m.house.x1 < x1 ? ' ' + pt([hx1, hz0]) : ''}" fill="none" stroke="${ink}" stroke-width="2"/>`;
       h += txt(PX(hx0) + 8, PY(Math.max(hz0, -2.6) / 2) + 5, t('plan_house'));
     }
+    // pool
+    if (m.pool) {
+      const P = m.pool, r = Math.min(2, (P.x1 - P.x0) / 4) * k;
+      h += `<rect x="${PX(P.x0)}" y="${PY(P.z0)}" width="${(P.x1 - P.x0) * k}" height="${(P.z1 - P.z0) * k}" rx="${P.type === 'above' ? r : 0}" fill="#bfe1f0" stroke="#3b8db3" stroke-width="2"/>`;
+      h += txt(PX((P.x0 + P.x1) / 2), PY((P.z0 + P.z1) / 2) - 4, t('plan_pool'), 'text-anchor="middle" font-weight="700" fill="#1f6b8c"');
+      h += txt(PX((P.x0 + P.x1) / 2), PY((P.z0 + P.z1) / 2) + 14, `${fi(P.x1 - P.x0)} × ${fi(P.z1 - P.z0)}`, 'text-anchor="middle" fill="#1f6b8c"');
+    }
     // sections
     m.secs.forEach(sec => {
       const P = [[0, 0], [sec.w, 0], [sec.w, sec.d - sec.cr], [sec.w - sec.cr, sec.d], [sec.cl, sec.d], [0, sec.d - sec.cl]].map(p => SD.G(sec, ...p));
@@ -62,6 +69,12 @@
       const c = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
       if (S.tot * k > 16 && S.sw * k > 50) h += txt(PX(c[0]), PY(c[1]) + 5, t('plan_risers', { n: S.risers }), 'text-anchor="middle"');
     });
+    (m.landings || []).forEach(l => {
+      const A = l.p0, B = [A[0] + l.a[0] * l.sw, A[1] + l.a[1] * l.sw], C = [B[0] + l.o[0] * l.L, B[1] + l.o[1] * l.L], D = [A[0] + l.o[0] * l.L, A[1] + l.o[1] * l.L];
+      h += `<polygon points="${[A, B, C, D].map(pt).join(' ')}" fill="${deckc}" stroke="${ink}" stroke-width="1.5"/>`;
+      const c = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
+      if (l.sw * k > 50) h += txt(PX(c[0]), PY(c[1]) + 5, t('plan_landing'), 'text-anchor="middle" font-size="12"');
+    });
     if (m.s.rail !== 'none') m.railSegs.forEach(g => { h += `<line x1="${PX(g.a[0])}" y1="${PY(g.a[1])}" x2="${PX(g.b[0])}" y2="${PY(g.b[1])}" stroke="#f2c230" stroke-width="5" stroke-linecap="round"/>`; });
     // dimensions (overall)
     const dx0 = Math.min(...m.secs.map(s => SD.G(s, 0, 0)[0]), ...m.secs.map(s => SD.G(s, s.w, s.d)[0]));
@@ -80,9 +93,10 @@
       const c = SD.G(sec, sec.w / 2, zl);
       const lines = [];
       if (m.secs.length > 1) lines.push(`${t('sec_' + sec.id)} · ${fi(sec.w)} × ${fi(sec.d)}`);
-      if (sec.w * k > 150) lines.push(t('plan_joists', { js: X(f.js), sp: f.sp }));
+      const gw = sec.ori === 'z' ? sec.w : sec.d;
+      if (gw * k > 150) lines.push(t('plan_joists', { js: X(f.js), sp: f.sp }));
       lines.forEach((s, j) => { h += txt(PX(c[0]), PY(c[1]) + 5 + (j - (lines.length - 1) / 2) * 17, s, `text-anchor="middle"${j === 0 && m.secs.length > 1 ? ' font-weight="700"' : ''}`); });
-      if (i === 0 && sec.w * k > 150) {
+      if (i === 0 && sec.w * k > 150 && (m.secs.length === 1 || sec.d * k > 90)) {
         const b = f.beams.filter(x => !x.diag).pop(), p = SD.G(sec, b.posts.length > 1 ? (b.posts[0] + b.posts[1]) / 2 : sec.w / 2, b.v);
         h += txt(PX(p[0]), PY(p[1]) - 10, t('plan_beam', { p: b.plies, s: X(b.size) }), `text-anchor="middle" fill="${cedar}" font-weight="700"`);
         if (sec.ledger && sec.d * k > 70) { const q = SD.G(sec, sec.ledger[1], 0); h += txt(PX(q[0]) - 6, PY(q[1]) + 18, t('plan_ledger', { s: X(f.js) }), 'text-anchor="end"'); }

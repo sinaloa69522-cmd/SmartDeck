@@ -22,7 +22,7 @@
     const W = opt.W || 900, H = opt.H || 540;
     const sideLike = view === 'side' || view === 'secA';
     const main = m.secs[0];
-    const mc = SD.G(main, main.w / 2, main.d / 2);
+    const mc = m.cutAt || SD.G(main, main.w / 2, main.d / 2);
     const cut = view === 'secA' ? mc[0] : view === 'secB' ? mc[1] : null;
     // projection: [horizontal, vertical, depth toward the viewer]
     const PR = sideLike ? p => [-p[2], p[1], p[0]] : p => [p[0], p[1], p[2]];
@@ -96,7 +96,7 @@
     svg += `<line x1="${n1(cx0)}" x2="${n1(cx1)}" y1="${n1(Y(0))}" y2="${n1(Y(0))}" stroke="${INK}" stroke-width="2"/>`;
     // level markers on the right
     const levels = [[0, t('e_grade')]];
-    m.secs.forEach(sec => levels.push([sec.h / 12 + 1 / 12, m.secs.length > 1 ? t('e_tod', { n: t('sec_' + sec.id) }) : t('e_tod1')]));
+    m.secs.forEach(sec => levels.push([sec.h / 12 + 1 / 12, new Set(m.secs.map(x => x.h)).size > 1 ? t('e_tod', { n: t('sec_' + sec.id) }) : t('e_tod1')]));
     if (m.s.rail !== 'none') levels.push([main.h / 12 + 1 / 12 + 3, t('e_guard')]);
     if (m.roofType === 'roof') levels.push([main.h / 12 + 8 + main.d * 4 / 12 + 0.6, t('e_roof')]);
     if (m.roofType === 'pergola') levels.push([main.h / 12 + 8 + 0.9, t('e_perg')]);
@@ -122,11 +122,12 @@
 
   // a key plan showing where sections A and B are cut
   SD.keyPlan = function (m) {
-    const main = m.secs[0], c = SD.G(main, main.w / 2, main.d / 2), bb = SD.bbox(m);
+    const main = m.secs[0], c = m.cutAt || SD.G(main, main.w / 2, main.d / 2), bb = SD.bbox(m);
     const W = 220, H = 170, k = Math.min((W - 40) / (bb.x1 - bb.x0), (H - 40) / (bb.z1 - bb.z0));
     const X = x => 20 + (x - bb.x0) * k, Y = z => 20 + (z - bb.z0) * k;
     let s = '';
     m.secs.forEach(sec => { const P = [[0, 0], [sec.w, 0], [sec.w, sec.d - sec.cr], [sec.w - sec.cr, sec.d], [sec.cl, sec.d], [0, sec.d - sec.cl]].map(p => SD.G(sec, ...p)); s += `<polygon points="${P.map(p => n1(X(p[0])) + ',' + n1(Y(p[1]))).join(' ')}" fill="#efe3d3" stroke="${INK}"/>`; });
+    if (m.pool) { const P = m.pool; s += `<rect x="${n1(X(P.x0))}" y="${n1(Y(P.z0))}" width="${n1((P.x1 - P.x0) * k)}" height="${n1((P.z1 - P.z0) * k)}" fill="#bfe1f0" stroke="#3b8db3"/>`; }
     s += `<line x1="${n1(X(c[0]))}" x2="${n1(X(c[0]))}" y1="8" y2="${H - 8}" stroke="${ACC}" stroke-width="1.6" stroke-dasharray="8 4"/><text x="${n1(X(c[0]) + 4)}" y="16" class="dm" text-anchor="start" fill="${ACC}">A</text>`;
     s += `<line y1="${n1(Y(c[1]))}" y2="${n1(Y(c[1]))}" x1="8" x2="${W - 8}" stroke="${ACC}" stroke-width="1.6" stroke-dasharray="8 4"/><text x="${W - 14}" y="${n1(Y(c[1]) - 4)}" class="dm" fill="${ACC}">B</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" class="dsvg keyp" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#fff"/>${s}</svg>`;

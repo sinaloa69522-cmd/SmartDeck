@@ -22,6 +22,20 @@
     if (s.shape === 'chamfer') { const C = Math.max(1, Math.min(s.C, W / 2 - 0.5, D - 2)); main.cl = s.cut !== 'right' ? C : 0; main.cr = s.cut !== 'left' ? C : 0; }
     if (s.shape === 'L') { const w2 = Math.min(s.W2, W); secs.push({ id: 'ext', x0: s.side === 'left' ? 0 : W - w2, z0: D, ori: 'z', w: w2, d: s.D2, h: s.H, ledger: null, near0: true, cl: 0, cr: 0 }); }
     if (s.shape === 'two') { const w2 = s.W2, x0 = s.side === 'left' ? 0 : s.side === 'right' ? W - w2 : (W - w2) / 2; secs.push({ id: 'lower', x0, z0: D, ori: 'z', w: w2, d: s.D2, h: Math.min(s.H2, s.H), ledger: null, near0: true, cl: 0, cr: 0 }); }
+    if (s.shape === 'three') {
+      const w2 = s.W2, x0 = s.side === 'left' ? 0 : s.side === 'right' ? W - w2 : (W - w2) / 2;
+      const lower = { id: 'lower', x0, z0: D, ori: 'z', w: w2, d: s.D2, h: Math.min(s.H2, s.H), ledger: null, near0: true, cl: 0, cr: 0 };
+      const w3 = s.W3, x3 = s.side === 'left' ? x0 : s.side === 'right' ? x0 + w2 - w3 : x0 + (w2 - w3) / 2;
+      secs.push(lower, { id: 'third', x0: x3, z0: D + s.D2, ori: 'z', w: w3, d: s.D3, h: Math.min(s.H3, lower.h), ledger: null, near0: true, cl: 0, cr: 0 });
+    }
+    if (s.shape === 'pool') {
+      const B = s.PB, TW = s.PW + 2 * B;
+      main.w = TW; main.d = B; main.ledger = att ? [0, TW] : null;
+      if (s.psides !== 'one') secs.push(
+        { id: 'pleft', x0: 0, z0: B, ori: 'x', w: s.PL, d: B, h: s.H, ledger: null, near0: true, cl: 0, cr: 0 },
+        { id: 'pright', x0: B + s.PW, z0: B, ori: 'x', w: s.PL, d: B, h: s.H, ledger: null, near0: true, cl: 0, cr: 0 });
+      if (s.psides === 'all') secs.push({ id: 'pfront', x0: 0, z0: B + s.PL, ori: 'z', w: TW, d: B, h: s.H, ledger: null, near0: true, cl: 0, cr: 0 });
+    }
     if (s.shape === 'wrap') { const Dw = s.W2, Lw = s.D2; main.w = W + Dw; main.ledger = [0, W]; secs.push({ id: 'wing', x0: W, z0: -Lw, ori: 'x', w: Lw, d: Dw, h: s.H, ledger: [0, Lw], cl: 0, cr: 0 }); }
     return secs;
   };
@@ -174,6 +188,7 @@
         const np = b.diag ? b.pts.length : b.posts.length;
         lum(b.size, b.diag ? b.L : b.uB - b.uA, b.plies, t('u_beams'));
         lum('6x6', b.postH, np, t('u_posts'));
+        if (!b.isRoof && !b.diag && b.postH > 6) { b.braces = true; lum('2x6', 4, np * 2, t('u_braces')); add('brbolt', t('it_brbolt'), np * 4, 'ea', 4.5, 'fr'); }
         add('tube' + b.dia, t('it_tube', { d: b.dia }), np, 'ea', { 12: 12, 16: 18, 18: 22, 20: 26, 24: 34, 30: 48 }[b.dia], 'fr');
         add('pbase', t('it_pbase'), np, 'ea', 24, 'fr');
         add('pcap', t('it_pcap'), np, 'ea', 26, 'fr');
@@ -191,43 +206,54 @@
     const allEdges = secs.flatMap(secEdges);
     const openings = []; // {sec, tag, a:[x,z], b:[x,z]}
     const stairs = [];
-    const mkStair = (sec, side, sw0, pos, hTop, hBot, kind) => {
+    const landings = [];
+    const mkStair = (sec, side, sw0, pos, hTop, hBot, kind, at) => {
       const { w, d, cl, cr } = sec;
       let rA, rB, p0l, al, ol;
       if (side === 'front') { rA = cl; rB = w - cr; }
       else if (side === 'left') { rA = sec.ledger ? 0.5 : 0; rB = d - cl; }
       else { rA = sec.ledger ? 0.5 : 0; rB = d - cr; }
       const sw = Math.max(2, Math.min(sw0, rB - rA));
-      const st = rA + (rB - rA - sw) * pos / 100;
+      const st = at != null ? at : rA + (rB - rA - sw) * pos / 100;
       if (side === 'front') { p0l = [st, d]; al = [1, 0]; ol = [0, 1]; }
       else if (side === 'left') { p0l = [0, st]; al = [0, 1]; ol = [-1, 0]; }
       else { p0l = [w, st]; al = [0, 1]; ol = [1, 0]; }
       const p0 = SD.G(sec, ...p0l), a = SD.GV(sec, ...al), o = SD.GV(sec, ...ol);
-      const rise = hTop - hBot, risers = Math.ceil(rise / 7.75), ur = rise / risers, treads = risers - 1, run = 10.5 / 12, tot = treads * run;
+      const rise = hTop - hBot, risers = Math.ceil(rise / 7.75), ur = rise / risers, run = 10.5 / 12;
       const nStr = Math.ceil(sw * 12 / (d0.clip ? 12 : 16)) + 1;
-      const S = { sec: sec.id, side, p0, a, o, sw, rise, risers, ur, treads, run, tot, nStr, hTop, hBot, kind };
-      stairs.push(S);
+      // IRC R311.7.3: at most 151" of rise per flight, so tall stairs get 3' landings
+      const nFl = Math.max(1, Math.ceil(rise / 151)), per = [];
+      for (let i = 0; i < nFl; i++) per.push(Math.floor(risers / nFl) + (i < risers % nFl ? 1 : 0));
+      let off = 0, h = hTop;
+      per.forEach((r, i) => {
+        const hb = h - r * ur, last = i === nFl - 1;
+        const S = { sec: sec.id, side, p0: [p0[0] + o[0] * off, p0[1] + o[1] * off], a, o, sw, rise: r * ur, risers: r, ur, treads: r - 1, run, tot: (r - 1) * run, nStr, hTop: h, hBot: last ? hBot : hb, kind, pad: last && kind === 'main', flight: i, flights: nFl };
+        stairs.push(S); off += S.tot;
+        if (!last) { landings.push({ sec: sec.id, p0: [p0[0] + o[0] * off, p0[1] + o[1] * off], a, o, sw, L: 3, h: hb }); off += 3; }
+        h = hb;
+      });
       openings.push({ sec: sec.id, tag: side, a: p0, b: [p0[0] + a[0] * sw, p0[1] + a[1] * sw] });
-      return S;
+      return { risers, ur, treads: risers - nFl, nStr, flights: nFl, sw };
     };
-    // level change steps (two-level)
-    if (s.shape === 'two') {
-      const up = secs[0], lo = secs[1], diff = up.h - lo.h;
-      if (diff > 8) {
-        const ovA = Math.max(up.cl, lo.x0), ovB = Math.min(up.w - up.cr, lo.x0 + lo.w), wd = Math.min(ovB - ovA, 8);
-        if (wd >= 3) {
-          const pos = (ovB - ovA - wd) <= 0 ? 0 : 50;
-          const S = mkStair(up, 'front', wd, 0, up.h, lo.h, 'level');
-          S.p0 = [ovA + (ovB - ovA - wd) * pos / 100, up.d]; openings[openings.length - 1].a = S.p0; openings[openings.length - 1].b = [S.p0[0] + wd, up.d];
-          notes.push(['', t('n_levels', { diff: diff.toFixed(0), r: S.risers })]);
-        }
-      } else notes.push(['', t('n_single_step')]);
+    // level change steps (two or three levels)
+    if (s.shape === 'two' || s.shape === 'three') {
+      for (let k = 1; k < secs.length; k++) {
+        const up = secs[k - 1], lo = secs[k], diff = up.h - lo.h;
+        if (diff > 8) {
+          const ovA = Math.max(up.x0 + up.cl, lo.x0), ovB = Math.min(up.x0 + up.w - up.cr, lo.x0 + lo.w), wd = Math.min(ovB - ovA, 8);
+          if (wd >= 3) {
+            const S = mkStair(up, 'front', wd, 0, up.h, lo.h, 'level', ovA - up.x0 + (ovB - ovA - wd) / 2);
+            notes.push(['', t('n_levels', { diff: diff.toFixed(0), r: S.risers })]);
+          }
+        } else notes.push(['', t('n_single_step')]);
+      }
     }
     if (s.stairs) {
       const sec = secs.find(x => x.id === s.stairSec) || secs[0];
       const ground = sec.h;
       if (ground > 8) {
         const S = mkStair(sec, s.stairSide, s.sw, s.stairPos, ground, 0, 'main');
+        if (S.flights > 1) notes.push(['w', t('n_landing', { n: S.flights - 1, h: fi(sec.h / 12) })]);
         if (S.risers >= 4) notes.push(['', t('n_handrail', { r: S.risers })]);
         notes.push(['', t('n_stairs', { r: S.risers, ur: S.ur.toFixed(2), tr: S.treads, n: S.nStr, oc: d0.clip ? 12 : 16 })]);
       } else notes.push(['', t('n_single_step')]);
@@ -250,6 +276,16 @@
       parts.forEach(([p0, p1]) => { const [a, b] = toSeg(ax, p0, p1); exposed.push({ a, b, h: sec.h, sec: sec.id }); });
       const ob = openings.filter(o => o.sec === sec.id && o.tag === e.tag).map(o => ax.axis === 'x' ? [Math.min(o.a[0], o.b[0]), Math.max(o.a[0], o.b[0])] : [Math.min(o.a[1], o.b[1]), Math.max(o.a[1], o.b[1])]);
       parts.forEach(([p0, p1]) => subtract(p0, p1, ob).forEach(([q0, q1]) => { const [a, b] = toSeg(ax, q0, q1); railSegs.push({ a, b, h: sec.h, sec: sec.id }); }));
+    });
+    // pool: no guard or skirting along the pool edge
+    const pool = s.shape === 'pool' ? { x0: s.PB, x1: s.PB + s.PW, z0: s.PB, z1: s.PB + s.PL, type: s.ptype } : null;
+    if (pool) {
+      const onPool = g => { const x = (g.a[0] + g.b[0]) / 2, z = (g.a[1] + g.b[1]) / 2; return x > pool.x0 - 0.05 && x < pool.x1 + 0.05 && z > pool.z0 - 0.05 && z < pool.z1 + 0.05; };
+      for (const arr of [railSegs, exposed]) for (let i = arr.length - 1; i >= 0; i--) if (onPool(arr[i])) arr.splice(i, 1);
+    }
+    landings.forEach(l => {
+      if (l.h <= 30) return;
+      [0, l.sw].forEach(u => { const a = [l.p0[0] + l.a[0] * u, l.p0[1] + l.a[1] * u]; railSegs.push({ a, b: [a[0] + l.o[0] * l.L, a[1] + l.o[1] * l.L], h: l.h, sec: 'landing' }); });
     });
     const segLen = g => Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]);
     const exposedLf = exposed.reduce((a, g) => a + segLen(g), 0);
@@ -307,6 +343,7 @@
     // stair treads
     const treadPool = [];
     stairs.forEach(S => { for (let i = 0; i < S.treads * 2; i++) tally([S.sw], d0.stock, talField, treadPool); usedLf += S.treads * 2 * S.sw; });
+    landings.forEach(l => { for (let i = 0; i < Math.ceil(l.L / PITCH); i++) tally([l.sw], d0.stock, talField, treadPool); usedLf += l.sw * l.L / PITCH; });
     if (stairs.length) cutGroups.push({ label: t('cut_treads'), rows: stairs.map(S => ({ sig: fi(S.sw), n: S.treads * 2 })) });
     const boardName = (len, cn) => t('it_board', { mat: t('deckshort_' + s.deck), col: cn, len });
     let stockLf = 0;
@@ -321,7 +358,12 @@
     stairs.forEach(S => {
       lum('2x12', Math.hypot(S.rise / 12, S.tot) + 1, S.nStr, t('u_stringers'), 'rs');
       fasciaLf += S.risers * S.sw; riserTotal += S.risers;
-      if (S.kind === 'main') conc += Math.ceil((S.sw + 1) * 3 * (4 / 12) / 0.6);
+      if (S.pad) conc += Math.ceil((S.sw + 1) * 3 * (4 / 12) / 0.6);
+    });
+    landings.forEach(l => {
+      lum('6x6', l.h / 12, 4, t('u_landing')); lum('2x8', l.sw, 2, t('u_landing')); lum('2x8', l.L, Math.ceil(l.sw * 12 / 16) + 1, t('u_landing'));
+      add('tube12', t('it_tube', { d: 12 }), 4, 'ea', 12, 'fr'); add('pbase', t('it_pbase'), 4, 'ea', 24, 'fr'); add('pcap', t('it_pcap'), 4, 'ea', 26, 'fr');
+      conc += 4 * Math.ceil(Math.PI * 0.25 * (s.frost / 12) / 0.6); area += l.sw * l.L;
     });
     add('fascia', t('it_fascia', { mat: t('deckshort_' + s.deck) }), Math.ceil(fasciaLf * 1.1 / 12), 'ea', +(d0.lf * 1.3 * 12).toFixed(2), 'dk');
     add('conc', t('it_conc'), conc, 'bag', 6.8, 'fr');
@@ -413,6 +455,11 @@
 
     // general notes
     if (s.shape === 'wrap') notes.push(['', t('n_wrap')]);
+    if (pool) {
+      notes.push(['w', t('n_pool_barrier')]); notes.push(['', t('n_pool_bond')]);
+      if (pool.type === 'above') add('pgate', t('it_pgate'), 1, 'ea', 260, 'ex');
+    }
+    if (main.h > 96) notes.push(['w', t('n_tall')]);
     if (s.shape === 'chamfer') notes.push(['', t('n_chamfer')]);
     if (s.frame) notes.push(['', t('n_frame')]);
     if (main.ledger) notes.push(['', t('n_ledger')]);
@@ -435,7 +482,8 @@
 
     return {
       s, secs, frames, decks, stairs, railSegs, exposed, items: list, notes, area, roofA, pergA, sp, roofType,
-      cut: { groups: cutGroups, field: talField, frame: talFrame, waste }, totals, house: houseRect(s, secs)
+      cut: { groups: cutGroups, field: talField, frame: talFrame, waste }, totals, house: houseRect(s, secs), pool, landings,
+      cutAt: pool ? [(pool.x0 + pool.x1) / 2, (pool.z0 + pool.z1) / 2] : SD.G(main, main.w / 2, main.d / 2)
     };
   };
 
@@ -450,6 +498,7 @@
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     const P = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
     m.secs.forEach(sec => { P(...SD.G(sec, 0, 0)); P(...SD.G(sec, sec.w, sec.d)); });
+    (m.landings || []).forEach(l => { P(...l.p0); P(l.p0[0] + l.a[0] * l.sw + l.o[0] * l.L, l.p0[1] + l.a[1] * l.sw + l.o[1] * l.L); });
     m.stairs.forEach(S => { const e = [S.p0[0] + S.a[0] * S.sw + S.o[0] * S.tot, S.p0[1] + S.a[1] * S.sw + S.o[1] * S.tot]; P(...S.p0); P(...e); });
     if (m.roofType !== 'none') { const mn = m.secs[0]; P(-1, mn.ledger ? 0 : -1); P(mn.w + 1, mn.d + 1); }
     return { x0, x1, z0, z1 };

@@ -39,7 +39,7 @@ window.SD = window.SD || {};
     WY: ['Wyoming', 48, 1]
   };
   SD.DEFAULT = {
-    shape: 'rect', W: 20, D: 14, H: 60, W2: 10, D2: 8, H2: 18, C: 4, cut: 'both', side: 'right',
+    shape: 'rect', W: 20, D: 14, H: 60, W2: 10, D2: 8, H2: 18, W3: 12, D3: 8, H3: 8, PW: 16, PL: 32, PB: 6, ptype: 'above', psides: 'all', stories: '1', C: 4, cut: 'both', side: 'right',
     roof: 'none', att: '1', deck: 'comp', col: 'gris', frame: false, fcol: 'carbon', pat: 'par', sp: '16',
     rail: 'alu', stairs: true, sw: 4, stairSec: 'main', stairSide: 'front', stairPos: 50,
     screen: false, lights: false, skirt: 'none', state: 'TX', frost: 12, lab: true, tax: 7
@@ -53,7 +53,11 @@ window.SD = window.SD || {};
     ['pre_f', { shape: 'wrap', W: 28, D: 8, W2: 8, D2: 16, H: 30, deck: 'comp', col: 'tostado', frame: false, rail: 'comp', roof: 'none', att: '1', pat: 'par', sp: '16', stairSec: 'main', stairSide: 'front', sw: 5 }],
     ['pre_g', { shape: 'two', W: 18, D: 12, W2: 16, D2: 10, H2: 16, side: 'center', H: 54, deck: 'comp', col: 'gris', frame: true, fcol: 'carbon', rail: 'alu', roof: 'none', att: '1', pat: 'par', sp: '16', stairSec: 'lower', stairSide: 'front', sw: 5 }],
     ['pre_h', { shape: 'chamfer', W: 18, D: 14, C: 5, cut: 'both', H: 40, deck: 'cap', col: 'gris', frame: true, fcol: 'carbon', rail: 'alu', roof: 'pergola', att: '1', pat: 'par', sp: '16', lights: true, sw: 5 }],
-    ['pre_i', { shape: 'rect', W: 16, D: 12, H: 30, deck: 'comp', col: 'ceniza', rail: 'alu', roof: 'roof', att: '1', pat: 'par', sp: '16', screen: true, lights: true, skirt: 'boards', sw: 4 }]
+    ['pre_i', { shape: 'rect', W: 16, D: 12, H: 30, deck: 'comp', col: 'ceniza', rail: 'alu', roof: 'roof', att: '1', pat: 'par', sp: '16', screen: true, lights: true, skirt: 'boards', sw: 4 }],
+    ['pre_j', { shape: 'rect', W: 16, D: 12, H: 124, stories: '2', deck: 'comp', col: 'gris', rail: 'alu', roof: 'none', att: '1', pat: 'par', sp: '16', frame: true, fcol: 'carbon', stairSec: 'main', stairSide: 'right', stairPos: 50, sw: 4 }],
+    ['pre_k', { shape: 'three', W: 16, D: 12, W2: 20, D2: 10, H2: 54, W3: 14, D3: 8, H3: 14, side: 'center', H: 110, stories: '2', deck: 'cap', col: 'cafe', frame: true, fcol: 'carbon', rail: 'alu', roof: 'none', att: '1', pat: 'par', sp: '16', stairSec: 'third', stairSide: 'front', sw: 5 }],
+    ['pre_l', { shape: 'pool', PW: 15, PL: 24, PB: 5, ptype: 'above', psides: 'three', H: 48, att: '0', deck: 'comp', col: 'tostado', rail: 'alu', roof: 'none', pat: 'par', sp: '16', frame: false, stairSec: 'pright', stairSide: 'front', stairPos: 50, sw: 4 }],
+    ['pre_m', { shape: 'pool', PW: 16, PL: 32, PB: 6, ptype: 'in', psides: 'all', H: 12, att: '1', deck: 'pvc', col: 'gris', rail: 'none', roof: 'none', pat: 'par', sp: '12', frame: true, fcol: 'carbon', stairs: false, skirt: 'boards' }]
   ];
   SD.SETTINGS_DEFAULT = {
     lang: 'en', company: { name: '', license: '', phone: '', email: '', address: '', web: '', logo: '' },

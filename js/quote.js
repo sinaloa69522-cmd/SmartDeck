@@ -11,11 +11,11 @@
   SD.describe = function (m) {
     const s = m.s, d0 = SD.DECK[s.deck];
     const parts = [];
-    parts.push(t('q_shape_' + s.shape, { w: fi(s.W), d: fi(s.D), w2: fi(s.W2), d2: fi(s.D2), c: fi(s.C) }));
+    parts.push(t('q_shape_' + s.shape, { w: fi(s.W), d: fi(s.D), w2: fi(s.W2), d2: fi(s.D2), c: fi(s.C), w3: fi(s.W3), d3: fi(s.D3), pw: fi(s.PW), pl: fi(s.PL), pb: fi(s.PB), pt: t('pt_' + s.ptype).toLowerCase() }));
     parts.push(t('q_area', { a: Math.round(m.area), h: s.H }));
     parts.push(t('q_decking', { mat: t('deck_' + s.deck), col: d0.colors ? ', ' + t('col_' + s.col).toLowerCase() : '' }) + (s.frame ? ' ' + t('q_withframe', { col: d0.colors ? t('col_' + s.fcol).toLowerCase() : '' }) : ''));
     if (s.rail !== 'none') parts.push(t('q_rail', { type: t('rail_' + s.rail).toLowerCase() }));
-    if (m.stairs.some(x => x.kind === 'main')) parts.push(t('q_stairs', { r: m.stairs.find(x => x.kind === 'main').risers }));
+    if (m.stairs.some(x => x.kind === 'main')) parts.push(t('q_stairs', { r: m.stairs.filter(x => x.kind === 'main').reduce((a, x) => a + x.risers, 0) }) + (m.landings.length ? ' ' + t('q_landing', { n: m.landings.length }) : ''));
     if (m.roofType === 'roof') parts.push(t(s.screen ? 'q_screenporch' : 'q_roof'));
     if (m.roofType === 'pergola') parts.push(t('q_pergola'));
     if (s.lights) parts.push(t('q_lights'));
@@ -32,7 +32,9 @@
     out.push(t('sc_decking', { mat: t('deck_' + s.deck), fast: t(SD.DECK[s.deck].clip ? 'sc_hidden' : 'sc_screws') }));
     if (s.frame) out.push(t('sc_frame'));
     if (s.rail !== 'none') out.push(t('sc_rail', { type: t('rail_' + s.rail).toLowerCase() }));
-    m.stairs.forEach(S => out.push(t(S.kind === 'level' ? 'sc_levelsteps' : 'sc_stairs', { r: S.risers, w: fi(S.sw) })));
+    m.stairs.forEach(S => out.push(t(S.kind === 'level' ? 'sc_levelsteps' : S.pad ? 'sc_stairs' : 'sc_flight', { r: S.risers, w: fi(S.sw) })));
+    if (m.landings.length) out.push(t('sc_landing', { n: m.landings.length }));
+    if (m.pool) out.push(t('sc_pool'));
     if (m.roofType === 'roof') out.push(t('sc_roof'));
     if (m.roofType === 'pergola') out.push(t('sc_pergola'));
     if (s.screen && m.roofType === 'roof') out.push(t('sc_screen'));

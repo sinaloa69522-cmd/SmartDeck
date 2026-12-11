@@ -80,7 +80,7 @@
       if (!T) return;
       const THREE = V3(), root = T.g;
       while (root.children.length) { const grp = root.children.pop(); grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-      const LY = {}; ['site', 'frame', 'deck', 'rail', 'roof'].forEach(k => { LY[k] = new THREE.Group(); LY[k].userData.layer = k; root.add(LY[k]); });
+      const LY = {}; ['site', 'pool', 'frame', 'deck', 'rail', 'roof'].forEach(k => { LY[k] = new THREE.Group(); LY[k].userData.layer = k; root.add(LY[k]); });
       let g = LY.site; const layer = k => { g = LY[k]; };
       T.layers = LY; SD.v3d.applyLayers();
       const cache = {}; const M = c => cache[c] || (cache[c] = new THREE.MeshLambertMaterial({ color: c }));
@@ -97,12 +97,34 @@
       const main = m.secs[0], hp = main.h / 12 + 8;
       const roofTop = m.roofType === 'roof' ? hp + main.d * 4 / 12 : hp + 1;
       if (m.house) {
-        const H = m.house, wh = roofTop + 3;
+        // floors: the deck opens onto one of them; a deck above 6' sits at a second floor
+        const H = m.house, dkF = main.h / 12, up = main.h > 72, f1 = up ? Math.max(0.6, dkF - 10) : dkF;
+        const nF = Math.max(+s.stories || 1, up ? 2 : 1), floors = up ? [f1] : []; for (let i = 0; floors.length < nF; i++) floors.push(dkF + i * 10);
+        const wh = Math.max(roofTop + 3, floors[nF - 1] + 10);
         boxG(H.x0, H.x1, 0, wh, H.z0, 0, '#dcd6c9');
         boxG(H.x0 - 0.5, H.x1 + 0.5, wh, wh + 0.4, H.z0 - 0.5, 0.5, '#5b5e61');
         const dcx = main.ledger ? (main.ledger[0] + main.ledger[1]) / 2 : main.w / 2;
-        boxG(dcx - 1.5, dcx + 1.5, main.h / 12 + 0.1, main.h / 12 + 6.9, -0.03, 0.02, '#34495a');
-        [-1, 1].forEach(sg => { const wx = dcx + sg * (Math.min(dcx - 2, 7) + 1.5); if (wx > H.x0 + 2 && wx < H.x1 - 2) boxG(wx - 1.75, wx + 1.75, main.h / 12 + 2.5, main.h / 12 + 6.5, -0.03, 0.02, '#a9bfcc'); });
+        floors.forEach((fy, i) => {
+          if (i > 0) boxG(H.x0, H.x1, fy - 0.9, fy - 0.6, -0.04, 0.03, '#c9c2b3');
+          const atDeck = Math.abs(fy - dkF) < 0.5, roofed = m.roofType === 'roof' && fy > hp - 1 && fy < roofTop + 1;
+          if (roofed) return;
+          if (atDeck || i === 0) boxG(dcx - 1.5, dcx + 1.5, fy + 0.1, fy + 6.9, -0.03, 0.02, atDeck ? '#34495a' : '#3e5566');
+          const xs = atDeck || i === 0 ? [-1, 1].map(sg => dcx + sg * (Math.min(dcx - 2, 7) + 1.5)) : [-1, 0, 1].map(sg => dcx + sg * Math.min(dcx - 2, 7));
+          xs.forEach(wx => { if (wx > H.x0 + 2 && wx < H.x1 - 2) boxG(wx - 1.75, wx + 1.75, fy + 2.5, fy + 6.5, -0.03, 0.02, '#a9bfcc'); });
+        });
+      }
+      // pool
+      if (m.pool) {
+        layer('pool');
+        const P = m.pool, ab = P.type === 'above', yT = ab ? main.h / 12 + 1 / 12 + 0.25 : 0.06, wc = ab ? '#d3dadf' : '#c9c4b8', e = 0.25;
+        if (ab) {
+          boxG(P.x0, P.x1, 0, yT, P.z0, P.z0 + e, wc); boxG(P.x0, P.x1, 0, yT, P.z1 - e, P.z1, wc);
+          boxG(P.x0, P.x0 + e, 0, yT, P.z0, P.z1, wc); boxG(P.x1 - e, P.x1, 0, yT, P.z0, P.z1, wc);
+          boxG(P.x0 + e, P.x1 - e, yT - 0.55, yT - 0.5, P.z0 + e, P.z1 - e, '#4fa6cf');
+        } else {
+          boxG(P.x0, P.x1, 0, 0.05, P.z0, P.z1, '#4fa6cf');
+          boxG(P.x0 + 1, P.x0 + 4, 0.05, 0.07, P.z0 + 1, P.z0 + 3, '#7cc3e0');
+        }
       }
       layer('frame');
       const mats = [0, 1, 2, 3, 4].map(i => { const c = new THREE.Color(dc); c.offsetHSL(0, 0, (i - 2) * 0.018); return new THREE.MeshLambertMaterial({ color: c }); });
@@ -116,6 +138,10 @@
             const p = SD.G(sec, u, vv);
             const c = new THREE.Mesh(new THREE.CylinderGeometry(b.dia / 24, b.dia / 24, 0.3, 20), M('#b8b5ad')); c.position.copy(V(p[0], 0.15, p[1])); g.add(c);
             boxG(p[0] - 0.23, p[0] + 0.23, 0.15, 0.15 + b.postH, p[1] - 0.23, p[1] + 0.23, PT);
+            if (b.braces) {
+              const ax = SD.GV(sec, 1, 0), yb = 0.15 + b.postH;
+              [-1, 1].forEach(sg => { if ((sg < 0 && u - 2 < b.uA) || (sg > 0 && u + 2 > b.uB)) return; bar([p[0] + ax[0] * 0.23 * sg, yb - 2, p[1] + ax[1] * 0.23 * sg], [p[0] + ax[0] * 2 * sg, yb, p[1] + ax[1] * 2 * sg], 0.125, 0.46, PT); });
+            }
           });
           const bw = b.plies * 0.125;
           if (b.diag) { const A = SD.G(sec, ...b.p), B = SD.G(sec, ...b.q), y = top - jd - b.bd / 2; bar([A[0], y, A[1]], [B[0], y, B[1]], bw, b.bd, PT); return; }
@@ -213,9 +239,21 @@
           bar([p[0], yc, p[1]], [q[0], yc, q[1]], 0.04, ur, fasc);
           if (s.lights) { const c = at(S.sw / 2, i * S.run + 0.05); boxG(c[0] - 0.15, c[0] + 0.15, yc - 0.03, yc + 0.03, c[1] - 0.05, c[1] + 0.05, glow); }
         }
-        if (S.kind === 'main') { const p = at(S.sw / 2, S.tot), q = at(S.sw / 2, S.tot + 3); bar([p[0], 0.165, p[1]], [q[0], 0.165, q[1]], S.sw + 1, 0.33, '#c2bfb7'); }
+        if (S.pad) { const p = at(S.sw / 2, S.tot), q = at(S.sw / 2, S.tot + 3); bar([p[0], 0.165, p[1]], [q[0], 0.165, q[1]], S.sw + 1, 0.33, '#c2bfb7'); }
         layer('rail');
         if (s.rail !== 'none' && S.risers >= 2) [pw / 2, S.sw - pw / 2].forEach(u => { const p = at(u, 0), q = at(u, S.tot); run([p[0], top + t, p[1]], [q[0], bot + ur, q[1]]); });
+      });
+      // stair landings
+      (m.landings || []).forEach(l => {
+        const y = l.h / 12, A = l.p0, at = (u, v) => [A[0] + l.a[0] * u + l.o[0] * v, A[1] + l.a[1] * u + l.o[1] * v];
+        const c0 = at(0, 0), c1 = at(l.sw, l.L), x0 = Math.min(c0[0], c1[0]), x1 = Math.max(c0[0], c1[0]), z0 = Math.min(c0[1], c1[1]), z1 = Math.max(c0[1], c1[1]);
+        layer('frame');
+        [[0.25, 0.25], [l.sw - 0.25, 0.25], [0.25, l.L - 0.25], [l.sw - 0.25, l.L - 0.25]].forEach(([u, v]) => { const p = at(u, v); boxG(p[0] - 0.23, p[0] + 0.23, 0.15, y - 0.6, p[1] - 0.23, p[1] + 0.23, PT); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 16), M('#b8b5ad')); c.position.copy(V(p[0], 0.15, p[1])); g.add(c); });
+        boxG(x0, x1, y - 0.6, y, z0, z1, PT);
+        layer('deck');
+        boxG(x0 - 0.02, x1 + 0.02, y - 0.6, y - 0.05, z0 - 0.02, z1 + 0.02, fasc);
+        const n = Math.ceil(l.L / (5.6875 / 12));
+        for (let i = 0; i < n; i++) { const p = at(0, i * l.L / n), q = at(l.sw, i * l.L / n + 5.5 / 12); boxG(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y, y + t, Math.min(p[1], q[1]), Math.max(p[1], q[1]), mats[i % 5]); }
       });
       layer('roof');
       // roof / pergola / screen

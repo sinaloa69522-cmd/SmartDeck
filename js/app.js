@@ -19,6 +19,7 @@
     if (old) { d = Object.assign({}, old); d.roof = old.roof === '1' ? 'roof' : 'none'; d.shape = 'rect'; }
     const p = newProject(d, t('first_project_name')); projects[p.id] = p;
   }
+  Object.values(projects).forEach(p => { p.design = Object.assign({}, SD.DEFAULT, p.design); });
   let curId = LS('smartdeck.current');
   if (!projects[curId]) curId = Object.values(projects).sort((a, b) => b.updated - a.updated)[0].id;
   const cur = () => projects[curId];
@@ -37,24 +38,33 @@
   const opts = (sel, list) => { const v = sel.value; sel.innerHTML = list.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join(''); if (list.some(x => x[0] === v)) sel.value = v; };
   function fillSelects() {
     opts($('pre'), [['', t('o_choose')]].concat(SD.PRESETS.map((p, i) => [String(i), t(p[0])])));
-    opts($('d-shape'), ['rect', 'L', 'chamfer', 'wrap', 'two'].map(k => [k, t('shape_' + k)]));
+    opts($('d-shape'), ['rect', 'L', 'chamfer', 'wrap', 'two', 'three', 'pool'].map(k => [k, t('shape_' + k)]));
     opts($('d-deck'), Object.keys(SD.DECK).map(k => [k, t('deck_' + k)]));
     opts($('d-col'), Object.keys(SD.COLORS).map(k => [k, t('col_' + k)]));
     opts($('d-fcol'), Object.keys(SD.COLORS).map(k => [k, t('col_' + k)]));
     opts($('d-rail'), Object.keys(SD.RAIL).map(k => [k, t('rail_' + k)]));
     opts($('elView'), SD.ELEV_VIEWS.map(k => [k, t('ev_' + k)]));
     opts($('d-skirt'), ['none', 'lattice', 'boards'].map(k => [k, t('skirt_' + k)]));
+    opts($('d-stories'), ['1', '2', '3'].map(k => [k, t('st_' + k)]));
+    opts($('d-ptype'), ['above', 'in'].map(k => [k, t('pt_' + k)]));
+    opts($('d-psides'), ['all', 'three', 'one'].map(k => [k, t('ps_' + k)]));
     opts($('d-cut'), ['both', 'left', 'right'].map(k => [k, t('cut_' + k)]));
     opts($('d-state'), Object.entries(SD.STATES).sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([k, v]) => [k, v[0]]));
   }
+  const secsFor = S => ({ rect: ['main'], chamfer: ['main'], L: ['main', 'ext'], wrap: ['main', 'wing'], two: ['main', 'lower'], three: ['main', 'lower', 'third'],
+    pool: S.psides === 'one' ? ['main'] : S.psides === 'three' ? ['main', 'pright'] : ['main', 'pright', 'pfront'] })[S.shape] || ['main'];
   function shapeUI(S) {
-    const sh = S.shape, show = (id, on) => $(id).classList.toggle('hidden', !on);
-    show('w-W2', ['L', 'two', 'wrap'].includes(sh)); show('w-D2', ['L', 'two', 'wrap'].includes(sh));
-    show('w-H2', sh === 'two'); show('w-C', sh === 'chamfer'); show('w-cut', sh === 'chamfer'); show('w-side', sh === 'L' || sh === 'two');
+    const sh = S.shape, show = (id, on) => $(id).classList.toggle('hidden', !on), lv = sh === 'two' || sh === 'three', pool = sh === 'pool';
+    show('w-W2', ['L', 'wrap'].includes(sh) || lv); show('w-D2', ['L', 'wrap'].includes(sh) || lv);
+    show('w-H2', lv); show('w-C', sh === 'chamfer'); show('w-cut', sh === 'chamfer'); show('w-side', sh === 'L' || lv);
+    ['W3', 'D3', 'H3'].forEach(k => show('w-' + k, sh === 'three'));
+    ['PW', 'PL', 'PB', 'ptype', 'psides'].forEach(k => show('w-' + k, pool));
+    show('w-W', !pool); show('w-D', !pool);
     show('shapeExtra', sh !== 'rect'); show('attWrap', sh !== 'wrap');
-    $('lW2').textContent = t('lW2_' + sh, {}); $('lD2').textContent = t('lD2_' + sh, {});
-    opts($('d-side'), (sh === 'two' ? ['left', 'center', 'right'] : ['left', 'right']).map(k => [k, t('side_' + k)]));
-    const secs = { rect: ['main'], chamfer: ['main'], L: ['main', 'ext'], wrap: ['main', 'wing'], two: ['main', 'lower'] }[sh];
+    show('w-stories', S.att === '1' || sh === 'wrap');
+    $('lW2').textContent = t('lW2_' + (sh === 'three' ? 'two' : sh), {}); $('lD2').textContent = t('lD2_' + (sh === 'three' ? 'two' : sh), {});
+    opts($('d-side'), (lv ? ['left', 'center', 'right'] : ['left', 'right']).map(k => [k, t('side_' + k)]));
+    const secs = secsFor(S);
     opts($('d-stairSec'), secs.map(k => [k, t('sec_' + k)]));
     show('w-stairSec', secs.length > 1);
     show('stairOpts', S.stairs);
@@ -63,10 +73,10 @@
   }
 
   // ---------- form <-> state ----------
-  const DKEYS = ['shape', 'W', 'D', 'H', 'W2', 'D2', 'H2', 'C', 'cut', 'side', 'deck', 'col', 'fcol', 'rail', 'sw', 'stairSec', 'stairPos', 'skirt', 'state', 'frost', 'tax'];
+  const DKEYS = ['shape', 'W', 'D', 'H', 'W2', 'D2', 'H2', 'W3', 'D3', 'H3', 'PW', 'PL', 'PB', 'ptype', 'psides', 'stories', 'C', 'cut', 'side', 'deck', 'col', 'fcol', 'rail', 'sw', 'stairSec', 'stairPos', 'skirt', 'state', 'frost', 'tax'];
   const DBOOL = ['frame', 'stairs', 'screen', 'lights', 'lab'];
   const DRADIO = ['roof', 'att', 'pat', 'sp', 'stairSide'];
-  const NUMS = { W: [4, 60], D: [4, 40], H: [6, 144], W2: [4, 40], D2: [4, 40], H2: [6, 144], C: [1, 12], sw: [3, 16], stairPos: [0, 100], frost: [12, 72], tax: [0, 15] };
+  const NUMS = { W: [4, 60], D: [4, 40], H: [6, 180], W2: [4, 40], D2: [4, 40], H2: [6, 180], W3: [4, 40], D3: [4, 40], H3: [6, 180], PW: [8, 30], PL: [8, 50], PB: [3, 16], C: [1, 12], sw: [3, 16], stairPos: [0, 100], frost: [12, 72], tax: [0, 15] };
   function toForm() {
     const p = cur(), S = p.design;
     $('p-name').value = p.name || ''; $('c-name').value = p.client.name || ''; $('c-addr').value = p.client.addr || ''; $('c-phone').value = p.client.phone || ''; $('c-email').value = p.client.email || '';
@@ -276,7 +286,7 @@
   $('f').addEventListener('change', e => {
     if (e.target.id === 'pre') return;
     if (e.target.id === 'd-state') { const s = SD.STATES[e.target.value]; if (s) $('d-frost').value = Math.max(12, s[1]); }
-    if (e.target.id === 'd-shape') { const S = cur().design; S.shape = e.target.value; const secs = { rect: ['main'], chamfer: ['main'], L: ['main', 'ext'], wrap: ['main', 'wing'], two: ['main', 'lower'] }[S.shape]; if (!secs.includes(S.stairSec)) S.stairSec = secs[secs.length - 1]; if (S.shape === 'two' && !['left', 'center', 'right'].includes(S.side)) S.side = 'center'; if (S.shape === 'L' && S.side === 'center') S.side = 'right'; toForm(); }
+    if (e.target.id === 'd-shape') { const S = cur().design; S.shape = e.target.value; const secs = secsFor(S); if (!secs.includes(S.stairSec)) S.stairSec = secs[secs.length - 1]; if ((S.shape === 'two' || S.shape === 'three') && !['left', 'center', 'right'].includes(S.side)) S.side = 'center'; if (S.shape === 'L' && S.side === 'center') S.side = 'right'; toForm(); }
     update();
   });
   $('f').addEventListener('submit', e => e.preventDefault());
